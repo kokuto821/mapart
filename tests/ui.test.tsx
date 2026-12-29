@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../src/app/store";
 import { Attribution } from "../src/components/Attribution";
 import { Footer } from "../src/components/Footer";
@@ -242,5 +242,98 @@ describe("地図浮動ボタン［異常系］", () => {
       /現在地を取得できませんでした/,
     );
     expect(useAppStore.getState().center).toEqual([139.7528, 35.6852]);
+  });
+});
+
+import { cloneTheme, DEFAULT_THEME } from "../src/art/theme";
+
+describe("アートシート［正常系］", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useAppStore.setState({
+      theme: cloneTheme(DEFAULT_THEME),
+      boundaryVisible: false,
+      activeTab: "art",
+    });
+  });
+
+  it("アートシートを開くとき、現在のテーマ名と7色見本が見える", () => {
+    render(<Sheet />);
+    expect(screen.getByText(/現在.*北欧/)).toBeInTheDocument();
+    expect(screen.getAllByTestId("theme-swatch")).toHaveLength(7);
+  });
+
+  it("プリセットをタップするとき、テーマが切り替わる", () => {
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("button", { name: /ネオン夜景/ }));
+    expect(useAppStore.getState().theme.name).toBe("ネオン夜景");
+    expect(useAppStore.getState().theme.colors.background).toBe("#0b1026");
+  });
+
+  it("変異ボタンを押すとき、子孫候補が6つ出てタップで適用される", () => {
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("button", { name: "変異させる" }));
+    const candidates = screen.getAllByRole("button", { name: /変異候補/ });
+    expect(candidates).toHaveLength(6);
+    fireEvent.click(candidates[0] as HTMLElement);
+    expect(useAppStore.getState().theme.name).toMatch(/変異1/);
+  });
+
+  it("名前を付けて保存するとき、保存済み一覧に出て削除できる", () => {
+    render(<Sheet />);
+    fireEvent.change(screen.getByLabelText("テーマ名"), {
+      target: { value: "わたしの色" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存する" }));
+    expect(
+      screen.getByRole("button", { name: /わたしの色を適用/ }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "わたしの色を削除" }));
+    expect(
+      screen.queryByRole("button", { name: /わたしの色を適用/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("共有ボタンを押すとき、テーマ込みURLがコピーされる", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText },
+    });
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("button", { name: "URLをコピー" }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("t="));
+    expect(await screen.findByText(/コピーしました/)).toBeInTheDocument();
+  });
+});
+
+describe("レイヤーシート［正常系］", () => {
+  beforeEach(() => {
+    useAppStore.setState({
+      theme: cloneTheme(DEFAULT_THEME),
+      boundaryVisible: false,
+      activeTab: "layers",
+    });
+  });
+
+  it("文字トグルを切るとき、テーマの文字表示がオフになる", () => {
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("switch", { name: "文字" }));
+    expect(useAppStore.getState().theme.visible.label).toBe(false);
+  });
+
+  it("境界線トグルを入れるとき、境界線表示がオンになる", () => {
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("switch", { name: "境界線" }));
+    expect(useAppStore.getState().boundaryVisible).toBe(true);
+  });
+});
+
+describe("UI調整［正常系］", () => {
+  it("浮動ボタンを表示するとき、右上（検索バーの下）に置かれる", () => {
+    const { container } = render(<MapControls />);
+    const wrapper = container.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain("top-");
+    expect(wrapper.className).not.toContain("bottom-");
   });
 });

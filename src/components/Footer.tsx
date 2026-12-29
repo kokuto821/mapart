@@ -54,7 +54,7 @@ export function Footer() {
             artSheetOpen ? "アートの詳細を閉じる" : "アートの詳細を開く"
           }
           aria-pressed={artSheetOpen}
-          className="-mt-10 mb-4 flex size-16 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg ring-4 ring-white"
+          className="-mt-8 mb-4 flex size-16 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg ring-4 ring-white"
         >
           <Palette className="size-8" aria-hidden />
         </button>
