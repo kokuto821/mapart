@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Drawer } from "vaul";
 import { useAppStore } from "../app/store";
 import { ArtPanel } from "./ArtPanel";
@@ -16,6 +16,17 @@ export function Sheet() {
   const activeTab = useAppStore((s) => s.activeTab);
   const toggleActiveTab = useAppStore((s) => s.toggleActiveTab);
   const [snap, setSnap] = useState<number | string | null>(0.6);
+  // vaulはmodal指定をRadix Dialogへ渡さないため、開くとbodyの
+  // pointer-eventsと#rootのaria-hiddenがモーダル扱いになり、
+  // フッターの別タブが押せなくなる。非モーダルとして復旧する。
+  useEffect(() => {
+    if (activeTab === null) return;
+    const raf = requestAnimationFrame(() => {
+      document.body.style.pointerEvents = "auto";
+      document.getElementById("root")?.removeAttribute("aria-hidden");
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [activeTab]);
   return (
     <Drawer.Root
       modal={false}
