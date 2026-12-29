@@ -26,6 +26,8 @@ export function MapView() {
         attributionControl: false,
         // テーマ切替を即時にし、視覚回帰の決定性も確保する
         fadeDuration: 0,
+        // PNG書き出し（Phase 4）と視覚回帰のため描画バッファを保持する
+        canvasContextAttributes: { preserveDrawingBuffer: true },
         minZoom: 4,
         maxZoom: 18,
       });
@@ -86,5 +88,10 @@ export function MapView() {
       </div>
     );
   }
-  return <div ref={containerRef} className="absolute inset-0" />;
+  // MapLibre が container に position:relative を付けるため、外側で全画面にする
+  return (
+    <div className="absolute inset-0">
+      <div ref={containerRef} className="h-full w-full" />
+    </div>
+  );
 }

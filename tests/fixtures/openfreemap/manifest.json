@@ -1,0 +1,110 @@
+[
+  {
+    "url": "https://tiles.openfreemap.org/styles/liberty",
+    "file": "1ccbbe201f3da17e",
+    "bytes": 43311,
+    "contentType": "application/json"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet",
+    "file": "d60e59158f9c8de1",
+    "bytes": 19254,
+    "contentType": "application/json"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json",
+    "file": "2be5ebbf4830a351",
+    "bytes": 27737,
+    "contentType": "application/json"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png",
+    "file": "c0146cb8eee21a2d",
+    "bytes": 49454,
+    "contentType": "image/png"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14553/6452.pbf",
+    "file": "f0679bafc9b55b3e",
+    "bytes": 483197,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14551/6450.pbf",
+    "file": "6c04d19b0ba5b0d9",
+    "bytes": 578409,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14552/6452.pbf",
+    "file": "57aff1fc37ec94e2",
+    "bytes": 729143,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14551/6451.pbf",
+    "file": "9f416d20708f2c39",
+    "bytes": 538448,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14552/6451.pbf",
+    "file": "e3c3255c563493ad",
+    "bytes": 765377,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14552/6450.pbf",
+    "file": "35768775072606ab",
+    "bytes": 1046395,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14553/6451.pbf",
+    "file": "bf8f2d4b2c212dd8",
+    "bytes": 778190,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14553/6450.pbf",
+    "file": "be8e7b7e5d0a3bfb",
+    "bytes": 1360253,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Italic/0-255.pbf",
+    "file": "213dd006ec73a60e",
+    "bytes": 79907,
+    "contentType": "application/x-protobuf"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/256-511.pbf",
+    "file": "2e17817fadf227b7",
+    "bytes": 127219,
+    "contentType": "application/x-protobuf"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf",
+    "file": "af1df9fc87b3afe0",
+    "bytes": 76580,
+    "contentType": "application/x-protobuf"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Italic/256-511.pbf",
+    "file": "c9d159d02a6d5d74",
+    "bytes": 132406,
+    "contentType": "application/x-protobuf"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf",
+    "file": "7a02d966c664e13c",
+    "bytes": 81170,
+    "contentType": "application/x-protobuf"
+  },
+  {
+    "url": "https://tiles.openfreemap.org/planet/20261227_080001_pt/14/14551/6452.pbf",
+    "file": "503b1345eb4a575e",
+    "bytes": 649548,
+    "contentType": "application/vnd.mapbox-vector-tile"
+  }
+]
