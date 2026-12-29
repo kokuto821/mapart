@@ -29,6 +29,8 @@ jobs:
         run: pnpm typecheck
       - name: Vitest with coverage gate
         run: pnpm test:coverage
+      - name: Layer classification coverage
+        run: pnpm check:layers
       - name: AEL strict
         run: pnpm ael:check
       - name: Build
