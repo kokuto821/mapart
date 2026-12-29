@@ -1,0 +1,38 @@
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: "prompt",
+      manifest: {
+        name: "MapArt",
+        short_name: "MapArt",
+        description: "地図をアートにする。日本専用の地図アートアプリ。",
+        lang: "ja",
+        id: "/",
+        start_url: "/",
+        display: "standalone",
+        theme_color: "#f2efe9",
+        background_color: "#f2efe9",
+        icons: [
+          {
+            src: "icon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any",
+          },
+        ],
+      },
+      workbox: {
+        // アプリシェルのみキャッシュする。タイルはキャッシュしない。
+        globPatterns: ["**/*.{js,css,html,svg}"],
+        runtimeCaching: [],
+      },
+    }),
+  ],
+});

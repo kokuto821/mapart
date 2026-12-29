@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "invariant.attribution_always_visible": {
+      "verifier_symbols": {
+        "tests::invariants.test::attributionAlwaysVisible": {
+          "file": "tests/invariants.test.ts",
+          "signature_hash": "b3714b228600400144e918f3acab0555c7759a34b7475e91d94602930a9b4bce",
+          "body_hash": "78b2363c5347cd9b642ecab3b50bc4af8f83b742442984e64f9dd6ab32862f87"
+        }
+      }
+    },
+    "invariant.mode_switch_carries_state": {
+      "verifier_symbols": {
+        "tests::invariants.test::modeSwitchCarriesState": {
+          "file": "tests/invariants.test.ts",
+          "signature_hash": "4a9fa2c4288497cb0025d8a94c1441e623335768ec3d382f72cc9c18885da4d2",
+          "body_hash": "e96fb8bf478c4fc6f668b3868ff0d01062182c7d7d8a223a8b9935f13aeb5317"
+        }
+      }
+    },
+    "invariant.no_own_server": {
+      "verifier_symbols": {
+        "tests::invariants.test::noOwnServerDestinations": {
+          "file": "tests/invariants.test.ts",
+          "signature_hash": "0a9018550b572092e8f71356d4bba6ff01ca3aabd9e61575e5208c230e586bdf",
+          "body_hash": "c6c8f6422785449e6f376c5d84f067ff65ef0d617995d057a78889d47ff728ef"
+        }
+      }
+    },
+    "invariant.partial_failure_isolation": {
+      "verifier_symbols": {
+        "tests::invariants.test::partialFailureIsolation": {
+          "file": "tests/invariants.test.ts",
+          "signature_hash": "fbb7e862e3b95849af426eb62ddf113bcff90899a1ff40cd7dd10bda70958fc1",
+          "body_hash": "fa08821b4f1acc36c1aa44ffde64f44fffb3b331254b0d9f213bb8ac9443e500"
+        }
+      }
+    },
+    "invariant.shared_url_restores_state": {
+      "verifier_symbols": {
+        "tests::invariants.test::sharedUrlRestoresState": {
+          "file": "tests/invariants.test.ts",
+          "signature_hash": "180d1976c514c57173d8363dd611d0556cdea00528d24eb7b0dcc25ce257b671",
+          "body_hash": "82a834edac8797950afaac802f1e6db5bd10456beadb6b8cf9a4eac281d7fe83"
+        }
+      }
+    },
+    "component.components": {
+      "signatures": {
+        "src::components::Attribution::Attribution": {
+          "file": "src/components/Attribution.tsx",
+          "signature_hash": "3423368949d43c4bb1bb031ff4a734361cd08b1088c151ad01946da8c80f4f4f"
+        }
+      }
+    }
+  }
+}

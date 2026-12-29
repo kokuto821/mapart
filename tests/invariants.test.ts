@@ -1,0 +1,101 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { render, screen } from "@testing-library/react";
+import { createElement } from "react";
+import { beforeEach, describe, expect, it, test } from "vitest";
+import { ALLOWED_DESTINATIONS } from "../src/app/destinations";
+import { useAppStore } from "../src/app/store";
+import { parseUrlState, serializeUrlState } from "../src/app/url";
+import { Attribution } from "../src/components/Attribution";
+
+// AEL不変条件の verified_by アンカー。関数名は .ael/system.k と一致させる。
+
+export function attributionAlwaysVisible() {
+  it("出典が常時表示される", () => {
+    render(createElement(Attribution));
+    expect(
+      screen.getByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
+    ).toBeInTheDocument();
+  });
+}
+
+export function noOwnServerDestinations() {
+  it("外部送信先は許可リストの4系統のみ", () => {
+    expect([...ALLOWED_DESTINATIONS]).toEqual([
+      "https://tiles.openfreemap.org",
+      "https://tiles.maps.eox.at",
+      "https://cyberjapandata.gsi.go.jp",
+      "https://api.openpoiapi.com",
+    ]);
+    for (const dest of ALLOWED_DESTINATIONS) {
+      expect(dest.startsWith("https://")).toBe(true);
+    }
+  });
+
+  it("src内の外部URLが許可リスト外を指すとき、検出される", () => {
+    const allowedHosts = new Set(
+      ALLOWED_DESTINATIONS.map((d) => new URL(d).host),
+    );
+    // 出典文言中のリンク表記のみ許可（通信先ではない）
+    allowedHosts.add("cloudless.eox.at");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name)) files.push(p);
+      }
+    };
+    walk("src");
+    const offenders: string[] = [];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8");
+      for (const m of text.matchAll(/https:\/\/([a-z0-9.-]+)/gi)) {
+        if (m[1] && !allowedHosts.has(m[1])) offenders.push(`${f}: ${m[1]}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+}
+
+export function modeSwitchCarriesState() {
+  it("モード切替で中心とズームが保たれる", () => {
+    useAppStore.setState({ mode: "art", center: [139.75, 35.68], zoom: 14 });
+    useAppStore.getState().toggleMode();
+    const s = useAppStore.getState();
+    expect(s.mode).toBe("map");
+    expect(s.center).toEqual([139.75, 35.68]);
+    expect(s.zoom).toBe(14);
+  });
+}
+
+export function partialFailureIsolation() {
+  // TODO(Phase 3): MSWでOpenPOI失敗を再現し、検索だけがエラー表示になることを検証する
+  test.todo("検索API失敗時も地図とアートが止まらない");
+}
+
+export function sharedUrlRestoresState() {
+  // Phase 0: m/c/z の往復。テーマ・写真の復元は Phase 1-2 で追加する
+  it("共有URLで中心・ズーム・モードが復元される", () => {
+    const parsed = parseUrlState(
+      serializeUrlState({ mode: "map", center: [139.75, 35.68], zoom: 12 }),
+    );
+    expect(parsed).toEqual({ mode: "map", center: [139.75, 35.68], zoom: 12 });
+  });
+}
+
+describe("AEL invariants", () => {
+  beforeEach(() => {
+    useAppStore.setState({
+      mode: "art",
+      center: [139.7528, 35.6852],
+      zoom: 14,
+      activeTab: null,
+    });
+  });
+  attributionAlwaysVisible();
+  noOwnServerDestinations();
+  modeSwitchCarriesState();
+  partialFailureIsolation();
+  sharedUrlRestoresState();
+});
