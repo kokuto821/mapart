@@ -5,13 +5,30 @@ export type Tab = "layers" | "art" | "settings";
 /** [経度, 緯度] の順（MapLibre準拠）。URLの c は緯度,経度で逆順なので注意。 */
 export type LngLat = [lng: number, lat: number];
 
+/** UIから地図への移動要求。MapView が購読して easeTo する。 */
+export interface PendingMove {
+  center: LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+  seq: number;
+}
+
 export interface AppState {
   mode: Mode;
   center: LngLat;
   zoom: number;
+  bearing: number;
+  pitch: number;
+  pendingMove: PendingMove | null;
   activeTab: Tab | null;
   toggleMode: () => void;
   setView: (center: LngLat, zoom: number) => void;
+  setOrientation: (bearing: number, pitch: number) => void;
+  /** 指定した項目だけ変えて地図を動かす要求を出す。状態も同時に更新する。 */
+  requestMove: (
+    move: Partial<Pick<PendingMove, "center" | "zoom" | "bearing" | "pitch">>,
+  ) => void;
   /** 同じタブを再指定すると閉じる（トグル）。null で明示的に閉じる。 */
   toggleActiveTab: (tab: Tab | null) => void;
 }
@@ -23,9 +40,26 @@ export const useAppStore = create<AppState>((set) => ({
   mode: "art",
   center: [...IMPERIAL_PALACE],
   zoom: 14,
+  bearing: 0,
+  pitch: 0,
+  pendingMove: null,
   activeTab: null,
   toggleMode: () => set((s) => ({ mode: s.mode === "art" ? "map" : "art" })),
   setView: (center, zoom) => set({ center, zoom }),
+  setOrientation: (bearing, pitch) => set({ bearing, pitch }),
+  requestMove: (move) =>
+    set((s) => {
+      const next = {
+        center: move.center ?? s.center,
+        zoom: move.zoom ?? s.zoom,
+        bearing: move.bearing ?? s.bearing,
+        pitch: move.pitch ?? s.pitch,
+      };
+      return {
+        ...next,
+        pendingMove: { ...next, seq: (s.pendingMove?.seq ?? 0) + 1 },
+      };
+    }),
   toggleActiveTab: (tab) =>
     set((s) => ({ activeTab: s.activeTab === tab ? null : tab })),
 }));

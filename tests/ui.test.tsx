@@ -10,6 +10,9 @@ beforeEach(() => {
     mode: "art",
     center: [139.7528, 35.6852],
     zoom: 14,
+    bearing: 0,
+    pitch: 0,
+    pendingMove: null,
     activeTab: null,
   });
 });
@@ -168,5 +171,76 @@ describe("タブ切替・出典畳み［正常系］", () => {
       screen.queryByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/EOxCloudless/)).not.toBeInTheDocument();
+  });
+});
+
+import { MapControls } from "../src/map/MapControls";
+
+describe("地図浮動ボタン［正常系］", () => {
+  it("表示するとき、現在地ボタンと方位磁石ボタンが見える", () => {
+    render(<MapControls />);
+    expect(
+      screen.getByRole("button", { name: "現在地へ移動" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "北向きにリセット" }),
+    ).toBeInTheDocument();
+  });
+
+  it("現在地ボタンを押して取得できるとき、中心が現在地へ移動しズームは15以上になる", () => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (ok: PositionCallback) =>
+          ok({
+            coords: { longitude: 139.7, latitude: 35.6 },
+          } as GeolocationPosition),
+      },
+    });
+    useAppStore.setState({ zoom: 10 });
+    render(<MapControls />);
+    fireEvent.click(screen.getByRole("button", { name: "現在地へ移動" }));
+    const s = useAppStore.getState();
+    expect(s.center).toEqual([139.7, 35.6]);
+    expect(s.zoom).toBe(15);
+    expect(s.pendingMove?.center).toEqual([139.7, 35.6]);
+  });
+
+  it("方位が傾いているとき、方位磁石の針がbearingに合わせて回る", () => {
+    useAppStore.setState({ bearing: 90, pitch: 30 });
+    render(<MapControls />);
+    const needle = screen.getByTestId("compass-needle");
+    expect(needle.style.transform).toBe("rotate(-90deg)");
+  });
+
+  it("方位磁石ボタンを押すとき、bearingとpitchが0にリセットされる", () => {
+    useAppStore.setState({ bearing: 90, pitch: 30 });
+    render(<MapControls />);
+    fireEvent.click(screen.getByRole("button", { name: "北向きにリセット" }));
+    const s = useAppStore.getState();
+    expect(s.bearing).toBe(0);
+    expect(s.pitch).toBe(0);
+    expect(s.pendingMove?.bearing).toBe(0);
+    expect(s.pendingMove?.pitch).toBe(0);
+  });
+});
+
+describe("地図浮動ボタン［異常系］", () => {
+  it("現在地の取得を拒否されるとき、小さなエラーが出て中心は変わらない", () => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (
+          _ok: PositionCallback,
+          ng: PositionErrorCallback,
+        ) => ng({ code: 1, message: "denied" } as GeolocationPositionError),
+      },
+    });
+    render(<MapControls />);
+    fireEvent.click(screen.getByRole("button", { name: "現在地へ移動" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /現在地を取得できませんでした/,
+    );
+    expect(useAppStore.getState().center).toEqual([139.7528, 35.6852]);
   });
 });

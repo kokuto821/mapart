@@ -36,7 +36,27 @@ export function MapView() {
       const c = map.getCenter();
       setView([c.lng, c.lat], map.getZoom());
     });
-    return () => map.remove();
+    const syncOrientation = () =>
+      useAppStore.getState().setOrientation(map.getBearing(), map.getPitch());
+    map.on("rotate", syncOrientation);
+    map.on("pitch", syncOrientation);
+    // UI（現在地・方位磁石ボタン）からの移動要求を反映する
+    let lastSeq = useAppStore.getState().pendingMove?.seq ?? 0;
+    const unsubscribe = useAppStore.subscribe((s) => {
+      const move = s.pendingMove;
+      if (!move || move.seq === lastSeq) return;
+      lastSeq = move.seq;
+      map.easeTo({
+        center: move.center,
+        zoom: move.zoom,
+        bearing: move.bearing,
+        pitch: move.pitch,
+      });
+    });
+    return () => {
+      unsubscribe();
+      map.remove();
+    };
   }, [setView]);
 
   if (failed) {
