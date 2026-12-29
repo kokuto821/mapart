@@ -36,7 +36,9 @@ export function MapView() {
       setFailed(true);
       return;
     }
-    map.on("error", () => setFailed(true));
+    // タイル取得失敗等の error で地図全体を消さない（部分障害隔離）。
+    // WebGL不可はコンストラクタ例外で捕捉する。
+    map.on("error", () => {});
     // 視覚回帰テスト用に地図インスタンスを公開する（読み取り専用の想定）
     (window as unknown as { __mapartMap?: maplibregl.Map }).__mapartMap = map;
     // テーマ適用: スタイル読込時と、テーマ/境界線トグル変更時
