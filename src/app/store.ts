@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export type Mode = "art" | "map";
-export type Tab = "art" | "settings";
+export type Tab = "layers" | "art" | "settings";
 /** [経度, 緯度] の順（MapLibre準拠）。URLの c は緯度,経度で逆順なので注意。 */
 export type LngLat = [lng: number, lat: number];
 

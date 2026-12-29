@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Drawer } from "vaul";
 import { useAppStore } from "../app/store";
 
-const TITLES = { art: "アート", settings: "設定" } as const;
+const TITLES = { layers: "レイヤー", art: "アート", settings: "設定" } as const;
 
 /**
  * ボトムシート骨格。既定60%、上ドラッグで100%、閉じるボタンと下スワイプで閉じる。
- * アートシート内にレイヤー切替と書き出し・共有の置き場を用意する。
- * 中身は各フェーズで実装する。
+ * レイヤーシートにベース切替・重ね要素、アートシートにテーマ・書き出し・共有の
+ * 置き場を用意する。中身は各フェーズで実装する。
  */
 export function Sheet() {
   const activeTab = useAppStore((s) => s.activeTab);
@@ -45,14 +45,33 @@ export function Sheet() {
             {activeTab ? TITLES[activeTab] : ""}のパネル
           </Drawer.Description>
           <div className="overflow-y-auto px-4 pb-24 text-sm text-neutral-500">
-            {activeTab === "art" ? (
+            {activeTab === "layers" ? (
               <>
                 <section>
                   <h2 className="text-sm font-semibold text-neutral-700">
-                    レイヤー
+                    ベース
                   </h2>
                   <p>
-                    ベース切替（配色ベクター／衛星／航空写真）と重ねる要素のオンオフはここに入ります。
+                    ベース切替（配色ベクター／衛星／航空写真）はここに入ります。
+                  </p>
+                </section>
+                <section className="mt-6">
+                  <h2 className="text-sm font-semibold text-neutral-700">
+                    重ねる要素
+                  </h2>
+                  <p>
+                    道路・建物・鉄道・文字・境界線のオンオフはここに入ります。
+                  </p>
+                </section>
+              </>
+            ) : activeTab === "art" ? (
+              <>
+                <section>
+                  <h2 className="text-sm font-semibold text-neutral-700">
+                    テーマ
+                  </h2>
+                  <p>
+                    テーマ名と7色の色見本、プリセット一覧、変異と子孫候補、カスタム編集、写真の色変換と強さはここに入ります。
                   </p>
                 </section>
                 <section className="mt-6">

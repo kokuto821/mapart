@@ -1,4 +1,4 @@
-import { Map as MapIcon, Palette, Settings } from "lucide-react";
+import { Layers, Palette, Settings } from "lucide-react";
 import { type Tab, useAppStore } from "../app/store";
 
 function FooterButton({
@@ -30,34 +30,33 @@ function FooterButton({
 }
 
 /**
- * フッター3枠: アート / 中央丸ボタン（モード切替）/ 設定。
- * レイヤー切替と共有はアートシート内に入れる。
+ * フッター3枠: レイヤー / 中央丸ボタン（アート）/ 設定。
+ * 中央丸ボタンは常にアートシート（テーマ・書き出し・共有）を開閉する。
+ * モード切替ボタンは置かない（2026-12-29 Sato指定）。
  */
 export function Footer() {
-  const mode = useAppStore((s) => s.mode);
-  const toggleMode = useAppStore((s) => s.toggleMode);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const toggleActiveTab = useAppStore((s) => s.toggleActiveTab);
+  const artSheetOpen = activeTab === "art";
   return (
     <nav
       aria-label="メインメニュー"
       className="absolute inset-x-0 bottom-0 z-[60] flex items-end border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <FooterButton label="アート" tab="art">
-        <Palette className="size-6" aria-hidden />
+      <FooterButton label="レイヤー" tab="layers">
+        <Layers className="size-6" aria-hidden />
       </FooterButton>
       <div className="flex flex-1 justify-center">
         <button
           type="button"
-          onClick={toggleMode}
+          onClick={() => toggleActiveTab("art")}
           aria-label={
-            mode === "art" ? "地図モードに切り替え" : "アートモードに切り替え"
+            artSheetOpen ? "アートの詳細を閉じる" : "アートの詳細を開く"
           }
+          aria-pressed={artSheetOpen}
           className="-mt-6 flex size-14 items-center justify-center rounded-full bg-sky-600 text-white shadow-lg ring-4 ring-white"
         >
-          {mode === "art" ? (
-            <MapIcon className="size-7" aria-hidden />
-          ) : (
-            <Palette className="size-7" aria-hidden />
-          )}
+          <Palette className="size-7" aria-hidden />
         </button>
       </div>
       <FooterButton label="設定" tab="settings">

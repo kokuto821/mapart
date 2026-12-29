@@ -38,16 +38,18 @@ describe("出典表示［正常系］", () => {
 });
 
 describe("フッター・シート［正常系］", () => {
-  it("アートタブをタップするとき、シートが開いてアートの見出しが見える", () => {
+  it("レイヤータブをタップするとき、シートが開いてベース切替の置き場が見える", () => {
     render(
       <>
         <Footer />
         <Sheet />
       </>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "アート" }));
-    expect(useAppStore.getState().activeTab).toBe("art");
+    fireEvent.click(screen.getByRole("button", { name: "レイヤー" }));
+    expect(useAppStore.getState().activeTab).toBe("layers");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/ベース切替/)).toBeInTheDocument();
+    expect(screen.getByText(/重ねる要素/)).toBeInTheDocument();
   });
 
   it("開いているタブを再タップするとき、シートが閉じる", () => {
@@ -57,9 +59,9 @@ describe("フッター・シート［正常系］", () => {
         <Sheet />
       </>,
     );
-    const tab = screen.getByRole("button", { name: "アート" });
+    const tab = screen.getByRole("button", { name: "レイヤー" });
     fireEvent.click(tab);
-    expect(useAppStore.getState().activeTab).toBe("art");
+    expect(useAppStore.getState().activeTab).toBe("layers");
     fireEvent.click(tab);
     expect(useAppStore.getState().activeTab).toBeNull();
   });
@@ -71,13 +73,34 @@ describe("フッター・シート［正常系］", () => {
     expect(useAppStore.getState().activeTab).toBeNull();
   });
 
-  it("中央丸ボタンをタップするとき、モードが切り替わり中心とズームは変わらない", () => {
-    render(<Footer />);
-    fireEvent.click(screen.getByLabelText("地図モードに切り替え"));
+  it("地図モード中に中央丸ボタンをタップするとき、モードは変わらずアートシートが開く", () => {
+    useAppStore.setState({ mode: "map" });
+    render(
+      <>
+        <Footer />
+        <Sheet />
+      </>,
+    );
+    fireEvent.click(screen.getByLabelText("アートの詳細を開く"));
     const s = useAppStore.getState();
     expect(s.mode).toBe("map");
+    expect(s.activeTab).toBe("art");
     expect(s.center).toEqual([139.7528, 35.6852]);
     expect(s.zoom).toBe(14);
+  });
+
+  it("アートモード中に中央丸ボタンをタップするとき、アートシートが開く", () => {
+    render(
+      <>
+        <Footer />
+        <Sheet />
+      </>,
+    );
+    fireEvent.click(screen.getByLabelText("アートの詳細を開く"));
+    const s = useAppStore.getState();
+    expect(s.mode).toBe("art");
+    expect(s.activeTab).toBe("art");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });
 
@@ -90,28 +113,29 @@ describe("初期表示［正常系］", () => {
     expect(s.activeTab).toBeNull();
   });
 
-  it("フッターを表示するとき、3枠がアート・切替・設定の順に並ぶ", () => {
+  it("フッターを表示するとき、3枠がレイヤー・アート・設定の順に並ぶ", () => {
     render(<Footer />);
     const labels = screen
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["アート", "地図モードに切り替え", "設定"]);
+    expect(labels).toEqual(["レイヤー", "アートの詳細を開く", "設定"]);
   });
 
-  it("アートシートを開くとき、レイヤーと書き出し・共有の見出しが見える", () => {
+  it("アートシートを開くとき、テーマと書き出し・共有の見出しが見えてレイヤーはない", () => {
     render(
       <>
         <Footer />
         <Sheet />
       </>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "アート" }));
-    expect(
-      screen.getByRole("heading", { name: "レイヤー" }),
-    ).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("アートの詳細を開く"));
+    expect(screen.getByRole("heading", { name: "テーマ" })).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "書き出し・共有" }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "レイヤー" }),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -123,9 +147,9 @@ describe("タブ切替・出典畳み［正常系］", () => {
         <Sheet />
       </>,
     );
-    const art = screen.getByRole("button", { name: "アート" });
+    const layers = screen.getByRole("button", { name: "レイヤー" });
     const settings = screen.getByRole("button", { name: "設定" });
-    fireEvent.click(art);
+    fireEvent.click(layers);
     fireEvent.click(settings);
     expect(useAppStore.getState().activeTab).toBe("settings");
   });
