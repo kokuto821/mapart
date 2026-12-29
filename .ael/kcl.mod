@@ -8,4 +8,4 @@ ael = { path = ".gen/ael" }
 packs = { path = ".gen/packs" }
 
 [ael]
-ignore = ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "src/index.css"]
+ignore = ["scripts/**", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "src/index.css"]

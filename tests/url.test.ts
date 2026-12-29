@@ -83,3 +83,35 @@ describe("URL直列化［異常系・エッジ］", () => {
     expect(p.zoom).toBe(12);
   });
 });
+
+import { DEFAULT_THEME, PRESET_THEMES } from "../src/art/theme";
+
+describe("URLテーマ共有［正常系］", () => {
+  it("テーマ込みで直列化して読み戻すとき、テーマが一致する", () => {
+    const neon = PRESET_THEMES.find((t) => t.name === "ネオン夜景");
+    if (!neon) throw new Error("preset missing");
+    const qs = serializeUrlState({
+      mode: "art",
+      center: [139.7528, 35.6852],
+      zoom: 14,
+      theme: neon,
+    });
+    expect(new URLSearchParams(qs).get("t")).toBeTruthy();
+    const parsed = parseUrlState(qs);
+    expect(parsed.theme.name).toBe("ネオン夜景");
+    expect(parsed.theme.colors).toEqual(neon.colors);
+  });
+});
+
+describe("URLテーマ共有［異常系］", () => {
+  it("tが不正なとき、テーマだけ既定（北欧）になり他は読める", () => {
+    const parsed = parseUrlState("?v=1&m=map&c=35.68,139.75&z=12&t=broken");
+    expect(parsed.theme.name).toBe(DEFAULT_THEME.name);
+    expect(parsed.mode).toBe("map");
+    expect(parsed.zoom).toBe(12);
+  });
+
+  it("tがないとき、テーマは既定になる", () => {
+    expect(parseUrlState("?v=1&z=12").theme.name).toBe("北欧");
+  });
+});

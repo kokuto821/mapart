@@ -78,12 +78,42 @@ export function partialFailureIsolation() {
 }
 
 export function sharedUrlRestoresState() {
-  // Phase 0: m/c/z の往復。テーマ・写真の復元は Phase 1-2 で追加する
-  it("共有URLで中心・ズーム・モードが復元される", () => {
+  // Phase 1: m/c/z/t の往復。写真の復元は Phase 2 で追加する
+  it("共有URLで中心・ズーム・モード・テーマが復元される", () => {
+    const theme = {
+      name: "カスタム",
+      colors: {
+        background: "#101010",
+        water: "#202020",
+        green: "#303030",
+        road: "#404040",
+        building: "#505050",
+        rail: "#606060",
+        label: "#707070",
+      },
+      visible: {
+        background: true,
+        water: true,
+        green: true,
+        road: true,
+        building: true,
+        rail: false,
+        label: false,
+      },
+    };
     const parsed = parseUrlState(
-      serializeUrlState({ mode: "map", center: [139.75, 35.68], zoom: 12 }),
+      serializeUrlState({
+        mode: "map",
+        center: [139.75, 35.68],
+        zoom: 12,
+        theme,
+      }),
     );
-    expect(parsed).toEqual({ mode: "map", center: [139.75, 35.68], zoom: 12 });
+    expect(parsed.mode).toBe("map");
+    expect(parsed.center).toEqual([139.75, 35.68]);
+    expect(parsed.zoom).toBe(12);
+    expect(parsed.theme.colors).toEqual(theme.colors);
+    expect(parsed.theme.visible).toEqual(theme.visible);
   });
 }
 

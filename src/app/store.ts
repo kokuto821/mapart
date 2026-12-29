@@ -1,4 +1,10 @@
 import { create } from "zustand";
+import {
+  type Category,
+  cloneTheme,
+  DEFAULT_THEME,
+  type Theme,
+} from "../art/theme";
 
 export type Mode = "art" | "map";
 export type Tab = "layers" | "art" | "settings";
@@ -22,6 +28,15 @@ export interface AppState {
   pitch: number;
   pendingMove: PendingMove | null;
   activeTab: Tab | null;
+  /** 現在の配色テーマ（プリセットでも実体を持つ）。 */
+  theme: Theme;
+  /** 境界線レイヤーの表示（テーマの7分類とは別枠）。 */
+  boundaryVisible: boolean;
+  setTheme: (theme: Theme) => void;
+  /** 色変更でテーマ名は「カスタム」になる（プリセット名を偽らない）。 */
+  updateThemeColor: (category: Category, color: string) => void;
+  toggleCategoryVisible: (category: Category) => void;
+  setBoundaryVisible: (visible: boolean) => void;
   toggleMode: () => void;
   setView: (center: LngLat, zoom: number) => void;
   setOrientation: (bearing: number, pitch: number) => void;
@@ -44,6 +59,25 @@ export const useAppStore = create<AppState>((set) => ({
   pitch: 0,
   pendingMove: null,
   activeTab: null,
+  theme: cloneTheme(DEFAULT_THEME),
+  boundaryVisible: false,
+  setTheme: (theme) => set({ theme: cloneTheme(theme) }),
+  updateThemeColor: (category, color) =>
+    set((s) => ({
+      theme: {
+        name: "カスタム",
+        colors: { ...s.theme.colors, [category]: color },
+        visible: { ...s.theme.visible },
+      },
+    })),
+  toggleCategoryVisible: (category) =>
+    set((s) => ({
+      theme: {
+        ...s.theme,
+        visible: { ...s.theme.visible, [category]: !s.theme.visible[category] },
+      },
+    })),
+  setBoundaryVisible: (boundaryVisible) => set({ boundaryVisible }),
   toggleMode: () => set((s) => ({ mode: s.mode === "art" ? "map" : "art" })),
   setView: (center, zoom) => set({ center, zoom }),
   setOrientation: (bearing, pitch) => set({ bearing, pitch }),

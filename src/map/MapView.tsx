@@ -1,6 +1,7 @@
 import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../app/store";
+import { applyTheme } from "../art/layers";
 
 const LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
@@ -23,6 +24,8 @@ export function MapView() {
         center: useAppStore.getState().center,
         zoom: useAppStore.getState().zoom,
         attributionControl: false,
+        // テーマ切替を即時にし、視覚回帰の決定性も確保する
+        fadeDuration: 0,
         minZoom: 4,
         maxZoom: 18,
       });
@@ -32,6 +35,22 @@ export function MapView() {
       return;
     }
     map.on("error", () => setFailed(true));
+    // 視覚回帰テスト用に地図インスタンスを公開する（読み取り専用の想定）
+    (window as unknown as { __mapartMap?: maplibregl.Map }).__mapartMap = map;
+    // テーマ適用: スタイル読込時と、テーマ/境界線トグル変更時
+    const applyCurrentTheme = () => {
+      const s = useAppStore.getState();
+      applyTheme(map, s.theme, { boundaryVisible: s.boundaryVisible });
+    };
+    map.on("style.load", applyCurrentTheme);
+    let lastTheme = useAppStore.getState().theme;
+    let lastBoundary = useAppStore.getState().boundaryVisible;
+    const unsubscribeTheme = useAppStore.subscribe((s) => {
+      if (s.theme === lastTheme && s.boundaryVisible === lastBoundary) return;
+      lastTheme = s.theme;
+      lastBoundary = s.boundaryVisible;
+      if (map.isStyleLoaded()) applyCurrentTheme();
+    });
     map.on("moveend", () => {
       const c = map.getCenter();
       setView([c.lng, c.lat], map.getZoom());
@@ -55,6 +74,7 @@ export function MapView() {
     });
     return () => {
       unsubscribe();
+      unsubscribeTheme();
       map.remove();
     };
   }, [setView]);
