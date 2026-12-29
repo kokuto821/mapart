@@ -1,10 +1,4 @@
-import {
-  Layers,
-  Map as MapIcon,
-  Palette,
-  Settings,
-  Share2,
-} from "lucide-react";
+import { Map as MapIcon, Palette, Settings } from "lucide-react";
 import { type Tab, useAppStore } from "../app/store";
 
 function FooterButton({
@@ -13,18 +7,18 @@ function FooterButton({
   children,
 }: {
   label: string;
-  tab?: Tab;
+  tab: Tab;
   children: React.ReactNode;
 }) {
   const activeTab = useAppStore((s) => s.activeTab);
   const toggleActiveTab = useAppStore((s) => s.toggleActiveTab);
-  const active = tab !== undefined && activeTab === tab;
+  const active = activeTab === tab;
   return (
     <button
       type="button"
       aria-label={label}
-      aria-pressed={tab ? active : undefined}
-      onClick={() => tab && toggleActiveTab(tab)}
+      aria-pressed={active}
+      onClick={() => toggleActiveTab(tab)}
       className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${
         active ? "text-sky-700" : "text-neutral-600"
       }`}
@@ -36,7 +30,8 @@ function FooterButton({
 }
 
 /**
- * フッター5枠: レイヤー / アート / 中央丸ボタン（モード切替）/ 設定 / 共有。
+ * フッター3枠: アート / 中央丸ボタン（モード切替）/ 設定。
+ * レイヤー切替と共有はアートシート内に入れる。
  */
 export function Footer() {
   const mode = useAppStore((s) => s.mode);
@@ -46,9 +41,6 @@ export function Footer() {
       aria-label="メインメニュー"
       className="absolute inset-x-0 bottom-0 z-[60] flex items-end border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <FooterButton label="レイヤー" tab="layers">
-        <Layers className="size-6" aria-hidden />
-      </FooterButton>
       <FooterButton label="アート" tab="art">
         <Palette className="size-6" aria-hidden />
       </FooterButton>
@@ -70,9 +62,6 @@ export function Footer() {
       </div>
       <FooterButton label="設定" tab="settings">
         <Settings className="size-6" aria-hidden />
-      </FooterButton>
-      <FooterButton label="共有">
-        <Share2 className="size-6" aria-hidden />
       </FooterButton>
     </nav>
   );

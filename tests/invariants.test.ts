@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { beforeEach, describe, expect, it, test } from "vitest";
 import { ALLOWED_DESTINATIONS } from "../src/app/destinations";
@@ -11,8 +11,11 @@ import { Attribution } from "../src/components/Attribution";
 // AEL不変条件の verified_by アンカー。関数名は .ael/system.k と一致させる。
 
 export function attributionAlwaysVisible() {
-  it("出典が常時表示される", () => {
+  it("表示するとき、出典へのiアイコンが常時見えてタップで文言に到達できる", () => {
     render(createElement(Attribution));
+    const btn = screen.getByRole("button", { name: "出典を表示" });
+    expect(btn).toBeInTheDocument();
+    fireEvent.click(btn);
     expect(
       screen.getByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
     ).toBeInTheDocument();

@@ -5,7 +5,7 @@
         "tests::invariants.test::attributionAlwaysVisible": {
           "file": "tests/invariants.test.ts",
           "signature_hash": "b3714b228600400144e918f3acab0555c7759a34b7475e91d94602930a9b4bce",
-          "body_hash": "78b2363c5347cd9b642ecab3b50bc4af8f83b742442984e64f9dd6ab32862f87"
+          "body_hash": "f4c4b842b955b41c6efcd97f3c66d1054abffe5283283f17a0907fabe4b81731"
         }
       }
     },

@@ -3,10 +3,11 @@ import { useState } from "react";
 import { Drawer } from "vaul";
 import { useAppStore } from "../app/store";
 
-const TITLES = { layers: "レイヤー", art: "アート", settings: "設定" } as const;
+const TITLES = { art: "アート", settings: "設定" } as const;
 
 /**
  * ボトムシート骨格。既定60%、上ドラッグで100%、閉じるボタンと下スワイプで閉じる。
+ * アートシート内にレイヤー切替と書き出し・共有の置き場を用意する。
  * 中身は各フェーズで実装する。
  */
 export function Sheet() {
@@ -44,7 +45,26 @@ export function Sheet() {
             {activeTab ? TITLES[activeTab] : ""}のパネル
           </Drawer.Description>
           <div className="overflow-y-auto px-4 pb-24 text-sm text-neutral-500">
-            Phase 0 の骨格です。中身は今後のフェーズで実装します。
+            {activeTab === "art" ? (
+              <>
+                <section>
+                  <h2 className="text-sm font-semibold text-neutral-700">
+                    レイヤー
+                  </h2>
+                  <p>
+                    ベース切替（配色ベクター／衛星／航空写真）と重ねる要素のオンオフはここに入ります。
+                  </p>
+                </section>
+                <section className="mt-6">
+                  <h2 className="text-sm font-semibold text-neutral-700">
+                    書き出し・共有
+                  </h2>
+                  <p>PNG保存とURL共有はここに入ります。</p>
+                </section>
+              </>
+            ) : (
+              <p>Phase 0 の骨格です。中身は今後のフェーズで実装します。</p>
+            )}
           </div>
         </Drawer.Content>
       </Drawer.Portal>

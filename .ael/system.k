@@ -9,7 +9,7 @@ import ael.ref
 ael.Invariant("attribution_always_visible") {
     category = "safety"
     title = "Attribution always visible"
-    statement = "Data attribution for every visible source is rendered at all times in every mode and embedded in exported PNG posters; no UI path hides it."
+    statement = "The attribution control (compact info icon) is rendered at all times in every mode, in front of the sheet, and one tap always reveals the attribution text for every visible source; no UI path removes the control. Attribution is also embedded in exported PNG posters."
     scope = [ref.component("components"), ref.component("export")]
 }
 

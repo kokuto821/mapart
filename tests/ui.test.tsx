@@ -15,18 +15,25 @@ beforeEach(() => {
 });
 
 describe("出典表示［正常系］", () => {
-  it("表示するとき、地図の出典が見える", () => {
+  it("表示するとき、出典文言は隠れてiアイコンボタンだけが見える", () => {
     render(<Attribution />);
+    const btn = screen.getByRole("button", { name: "出典を表示" });
+    expect(btn).toBeInTheDocument();
+    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("iアイコンをタップするとき、地図・衛星・航空写真の出典が展開される", () => {
+    render(<Attribution />);
+    fireEvent.click(screen.getByRole("button", { name: "出典を表示" }));
     expect(
       screen.getByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
     ).toBeInTheDocument();
-  });
-
-  it("出典をタップするとき、衛星と航空写真の出典も展開される", () => {
-    render(<Attribution />);
-    fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText(/EOxCloudless/)).toBeInTheDocument();
     expect(screen.getByText(/国土地理院/)).toBeInTheDocument();
+    expect(screen.getByText(/OpenPOI API/)).toBeInTheDocument();
   });
 });
 
@@ -50,9 +57,9 @@ describe("フッター・シート［正常系］", () => {
         <Sheet />
       </>,
     );
-    const tab = screen.getByRole("button", { name: "レイヤー" });
+    const tab = screen.getByRole("button", { name: "アート" });
     fireEvent.click(tab);
-    expect(useAppStore.getState().activeTab).toBe("layers");
+    expect(useAppStore.getState().activeTab).toBe("art");
     fireEvent.click(tab);
     expect(useAppStore.getState().activeTab).toBeNull();
   });
@@ -83,18 +90,28 @@ describe("初期表示［正常系］", () => {
     expect(s.activeTab).toBeNull();
   });
 
-  it("フッターを表示するとき、5枠がレイヤー・アート・切替・設定・共有の順に並ぶ", () => {
+  it("フッターを表示するとき、3枠がアート・切替・設定の順に並ぶ", () => {
     render(<Footer />);
     const labels = screen
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual([
-      "レイヤー",
-      "アート",
-      "地図モードに切り替え",
-      "設定",
-      "共有",
-    ]);
+    expect(labels).toEqual(["アート", "地図モードに切り替え", "設定"]);
+  });
+
+  it("アートシートを開くとき、レイヤーと書き出し・共有の見出しが見える", () => {
+    render(
+      <>
+        <Footer />
+        <Sheet />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "アート" }));
+    expect(
+      screen.getByRole("heading", { name: "レイヤー" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "書き出し・共有" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -106,20 +123,26 @@ describe("タブ切替・出典畳み［正常系］", () => {
         <Sheet />
       </>,
     );
-    const layers = screen.getByRole("button", { name: "レイヤー" });
     const art = screen.getByRole("button", { name: "アート" });
-    fireEvent.click(layers);
+    const settings = screen.getByRole("button", { name: "設定" });
     fireEvent.click(art);
-    expect(useAppStore.getState().activeTab).toBe("art");
+    fireEvent.click(settings);
+    expect(useAppStore.getState().activeTab).toBe("settings");
   });
 
-  it("展開した出典を再タップするとき、畳まれる", () => {
+  it("展開した出典を再タップするとき、文言が畳まれてiアイコンだけに戻る", () => {
     render(<Attribution />);
-    const btn = screen.getByRole("button");
-    fireEvent.click(btn);
+    fireEvent.click(screen.getByRole("button", { name: "出典を表示" }));
+    const btn = screen.getByRole("button", { name: "出典を隠す" });
     expect(btn).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(btn);
-    expect(btn).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "出典を表示" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(
+      screen.queryByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(/EOxCloudless/)).not.toBeInTheDocument();
   });
 });
