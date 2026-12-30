@@ -22,6 +22,8 @@ pnpm build
 
 核の不変条件とモジュール境界は `.ael/` に AEL で記述し、CI で `ael check --strict` を必須にしています。
 
+視覚回帰テスト（`tests/e2e/visual.spec.ts`）はローカルと CI の CJK フォント・SwiftShader 描画差（実測 0.98%〜1.31%）を吸収するため `maxDiffPixelRatio: 0.025`（2.5%）を設定しています。主要カテゴリ面積（4.3%〜36%）やテーマ全体変更は確実に検出され、CI 失敗時は `playwright-test-results` アーティファクトに差分画像が保存されます。
+
 ## 出典・ライセンス
 
 コードは MIT ライセンスです（LICENSE 参照）。データの出典は以下で、画面に常時表示し、書き出し画像にも埋め込む予定です。

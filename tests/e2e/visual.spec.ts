@@ -6,9 +6,24 @@ import { expect, type Page, test } from "@playwright/test";
 /**
  * 視覚回帰: OpenFreeMap の実応答フィクスチャ（皇居 z14、800x600）を
  * route interception で再生し、テーマ適用後の地図 canvas を比較する。
- * 撮影ゲートは idle 相当（style/tile 読込完了）+ rAF×2、差分ゼロ許容から開始。
+ * 撮影ゲートは idle 相当（style/tile 読込完了）+ rAF×2。
+ * 許容差分比は MAX_DIFF_PIXEL_RATIO のコメントを参照。
  * フィクスチャ再記録は意図したスタイル更新時のみ（spikes/visual 参照）。
  */
+
+/**
+ * ローカル（Ubuntu 24.04 / Noto Sans CJK）と CI（ubuntu-latest / IPA Gothic 等）の
+ * CJK ローカルフォントおよび FreeType / SwiftShader 描画差を吸収するための許容差分比。
+ *
+ * - CI run 52707252744 実測（800x600 = 480,000 px）:
+ *   - 北欧: 4,685 px（0.98%、Playwright 表示 0.01）
+ *   - ネオン夜景: 6,275 px（1.31%、Playwright 表示 0.02）
+ * - 回帰検出の担保:
+ *   皇居 z14 における主要カテゴリ面積は green 4.3%+ / water 8.6%+ / road 13.5%+ /
+ *   building 25%+ / background 27%+ であり、テーマ全体の崩れ（>50%）はもちろん
+ *   主要カテゴリの配色・表示回帰も 0.025（2.5% = 12,000 px）で確実に検出できる。
+ */
+const MAX_DIFF_PIXEL_RATIO = 0.025;
 
 const fixtureDir = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -111,7 +126,7 @@ test("皇居z14で北欧テーマのとき、地図描画がベースライン�
   await hideUi(page);
   await expect(page.locator("canvas.maplibregl-canvas")).toHaveScreenshot(
     "hokuou-imperial.png",
-    { maxDiffPixelRatio: 0, animations: "disabled" },
+    { maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO, animations: "disabled" },
   );
 });
 
@@ -127,6 +142,6 @@ test("皇居z14でネオン夜景テーマのとき、地図描画がベース�
   await hideUi(page);
   await expect(page.locator("canvas.maplibregl-canvas")).toHaveScreenshot(
     "neon-imperial.png",
-    { maxDiffPixelRatio: 0, animations: "disabled" },
+    { maxDiffPixelRatio: MAX_DIFF_PIXEL_RATIO, animations: "disabled" },
   );
 });
