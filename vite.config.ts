@@ -8,7 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: "prompt",
+      // 更新プロンプトUIは無いので prompt だと新SWが待機したまま
+      // 旧シェルが配信され続ける（2026-12-30 衛星が「準備中」のまま）。
+      // autoUpdate で新版を即時有効化する。
+      registerType: "autoUpdate",
       manifest: {
         name: "MapArt",
         short_name: "MapArt",
