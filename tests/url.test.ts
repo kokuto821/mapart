@@ -115,3 +115,65 @@ describe("URLテーマ共有［異常系］", () => {
     expect(parseUrlState("?v=1&z=12").theme.name).toBe("北欧");
   });
 });
+
+describe("URL写真パラメータ［正常系］", () => {
+  it("写真状態を直列化して読み戻すとき、ソース・変換・強さが一致する", () => {
+    const qs = serializeUrlState({
+      mode: "art",
+      center: [139.7528, 35.6852],
+      zoom: 14,
+      photo: { source: "satellite", transform: "exg", strength: 0.8 },
+    });
+    expect(new URLSearchParams(qs).get("p")).toBe("sat:exg:0.80");
+    expect(parseUrlState(qs).photo).toEqual({
+      source: "satellite",
+      transform: "exg",
+      strength: 0.8,
+    });
+  });
+
+  it("航空写真を読み戻すとき、ソースが航空写真になる", () => {
+    expect(parseUrlState("?v=1&p=aer:mono:1").photo).toEqual({
+      source: "aerial",
+      transform: "mono",
+      strength: 1,
+    });
+  });
+
+  it("写真なしのとき、pパラメータは付かない", () => {
+    const qs = serializeUrlState({
+      mode: "art",
+      center: [139.7528, 35.6852],
+      zoom: 14,
+      photo: { source: "none", transform: "exg", strength: 0.8 },
+    });
+    expect(new URLSearchParams(qs).has("p")).toBe(false);
+  });
+});
+
+describe("URL写真パラメータ［異常系］", () => {
+  it("ソースが未知のとき、写真だけ既定（なし）になり他は読める", () => {
+    const p = parseUrlState("?v=1&m=map&z=12&p=xxx:exg:0.8");
+    expect(p.photo.source).toBe("none");
+    expect(p.mode).toBe("map");
+    expect(p.zoom).toBe(12);
+  });
+
+  it("変換が未知のとき、変換だけ無変換になりソースは保たれる", () => {
+    expect(parseUrlState("?v=1&p=sat:xxx:0.5").photo).toEqual({
+      source: "satellite",
+      transform: "none",
+      strength: 0.5,
+    });
+  });
+
+  it("強さが不正なとき、強さだけ1になる", () => {
+    expect(parseUrlState("?v=1&p=sat:exg:abc").photo.strength).toBe(1);
+    expect(parseUrlState("?v=1&p=sat:exg:").photo.strength).toBe(1);
+  });
+
+  it("強さが範囲外のとき、0..1に丸められる", () => {
+    expect(parseUrlState("?v=1&p=sat:exg:2").photo.strength).toBe(1);
+    expect(parseUrlState("?v=1&p=sat:exg:-0.5").photo.strength).toBe(0);
+  });
+});

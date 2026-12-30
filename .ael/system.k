@@ -38,7 +38,7 @@ ael.Invariant("shared_url_restores_state") {
     category = "consistency"
     title = "Shared URL restores the artwork"
     statement = "Opening a shared URL restores center, zoom, mode, color theme, photo source, transform, and strength. Invalid parameters fall back per field instead of failing the whole app."
-    scope = [ref.component("app"), ref.component("art")]
+    scope = [ref.component("app"), ref.component("art"), ref.component("photo")]
 }
 
 ael.Decision("art_photo_independent") {
@@ -78,7 +78,7 @@ ael.Component("photo") {
     title = "Photo"
     statement = "Satellite and aerial photo sources, shader color transforms, spectral indices."
     forbids = [ael.Forbid(ref.component("art")) { per = [ref.decision("art_photo_independent")] }]
-    preserves = [ref.invariant("no_own_server"), ref.invariant("partial_failure_isolation")]
+    preserves = [ref.invariant("no_own_server"), ref.invariant("partial_failure_isolation"), ref.invariant("shared_url_restores_state")]
 }
 
 ael.Component("search") {

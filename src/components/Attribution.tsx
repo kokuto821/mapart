@@ -1,5 +1,7 @@
 import { Info } from "lucide-react";
 import { useState } from "react";
+import { useAppStore } from "../app/store";
+import { effectivePhotoSource, PHOTO_SOURCES } from "../photo/photo";
 
 /**
  * 出典表示。既定は右下のiアイコンだけを常時表示し、タップで文言を展開する
@@ -9,16 +11,32 @@ import { useState } from "react";
  */
 export function Attribution() {
   const [expanded, setExpanded] = useState(false);
+  const photoSource = useAppStore((s) => s.photo.source);
+  const transform = useAppStore((s) => s.photo.transform);
+  const zoom = useAppStore((s) => s.zoom);
+  const effective = effectivePhotoSource(photoSource, zoom).source;
+  const photoAttribution = PHOTO_SOURCES.find(
+    (src) => src.id === effective,
+  )?.attribution;
   return (
     <div className="absolute right-2 bottom-20 z-[70] flex flex-col items-end gap-1">
       {expanded && (
         <div className="max-w-[70vw] rounded bg-white/85 px-1.5 py-0.5 text-left text-[10px] leading-tight text-neutral-700 shadow-sm backdrop-blur">
           © OpenStreetMap contributors / OpenFreeMap
-          <br />
-          EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH
-          (Contains modified Copernicus Sentinel data 2016)
-          <br />
-          出典：国土地理院（地理院タイル）
+          {photoAttribution && (
+            <>
+              <br />
+              {photoAttribution}
+            </>
+          )}
+          {(transform === "exg" ||
+            transform === "ngrdi" ||
+            transform === "rgbvi") && (
+            <>
+              <br />
+              指数定義: Awesome Spectral Indices
+            </>
+          )}
           <br />
           OpenPOI API
         </div>

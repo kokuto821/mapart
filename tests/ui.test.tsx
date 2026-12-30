@@ -14,6 +14,7 @@ beforeEach(() => {
     pitch: 0,
     pendingMove: null,
     activeTab: null,
+    photo: { source: "none", transform: "none", strength: 1 },
   });
 });
 
@@ -28,14 +29,17 @@ describe("出典表示［正常系］", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("iアイコンをタップするとき、地図・衛星・航空写真の出典が展開される", () => {
+  it("iアイコンをタップするとき、地図と表示中写真の出典が展開される", () => {
+    useAppStore.setState({
+      photo: { source: "satellite", transform: "none", strength: 1 },
+    });
     render(<Attribution />);
     fireEvent.click(screen.getByRole("button", { name: "出典を表示" }));
     expect(
       screen.getByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
     ).toBeInTheDocument();
     expect(screen.getByText(/EOxCloudless/)).toBeInTheDocument();
-    expect(screen.getByText(/国土地理院/)).toBeInTheDocument();
+    expect(screen.queryByText(/国土地理院/)).not.toBeInTheDocument();
     expect(screen.getByText(/OpenPOI API/)).toBeInTheDocument();
   });
 });

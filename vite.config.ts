@@ -31,6 +31,8 @@ export default defineConfig({
       workbox: {
         // アプリシェルのみキャッシュする。タイルはキャッシュしない。
         globPatterns: ["**/*.{js,css,html,svg}"],
+        // 写真シェーダーは遅延読み込み。初期シェルには含めない
+        globIgnores: ["**/layer-*.js"],
         runtimeCaching: [],
       },
     }),

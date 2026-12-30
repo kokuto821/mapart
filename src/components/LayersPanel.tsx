@@ -1,5 +1,12 @@
 import { useAppStore } from "../app/store";
 import { CATEGORIES, CATEGORY_LABELS } from "../art/theme";
+import type { PhotoSource } from "../photo/photo";
+
+const BASES: { id: PhotoSource; label: string }[] = [
+  { id: "none", label: "配色ベクター" },
+  { id: "satellite", label: "衛星" },
+  { id: "aerial", label: "航空写真" },
+];
 
 function Toggle({
   label,
@@ -34,7 +41,7 @@ function Toggle({
 }
 
 /**
- * レイヤーシート中身: ベース切替（衛星/航空は Phase 2）と
+ * レイヤーシート中身: ベース切替（配色ベクター/衛星/航空写真）と
  * 重ねる要素のオンオフ（テーマの表示状態＋境界線と連動）。
  */
 export function LayersPanel() {
@@ -42,6 +49,8 @@ export function LayersPanel() {
   const toggleCategoryVisible = useAppStore((s) => s.toggleCategoryVisible);
   const boundaryVisible = useAppStore((s) => s.boundaryVisible);
   const setBoundaryVisible = useAppStore((s) => s.setBoundaryVisible);
+  const photoSource = useAppStore((s) => s.photo.source);
+  const setPhotoSource = useAppStore((s) => s.setPhotoSource);
 
   return (
     <div className="text-neutral-700">
@@ -51,27 +60,21 @@ export function LayersPanel() {
           ベース切替（配色ベクター／衛星／航空写真）
         </p>
         <div className="mt-2 flex gap-2">
-          <button
-            type="button"
-            aria-pressed="true"
-            className="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
-          >
-            配色ベクター
-          </button>
-          <button
-            type="button"
-            disabled
-            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-400"
-          >
-            衛星（準備中）
-          </button>
-          <button
-            type="button"
-            disabled
-            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-400"
-          >
-            航空写真（準備中）
-          </button>
+          {BASES.map((base) => (
+            <button
+              key={base.id}
+              type="button"
+              aria-pressed={photoSource === base.id}
+              onClick={() => setPhotoSource(base.id)}
+              className={
+                photoSource === base.id
+                  ? "rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
+                  : "rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600"
+              }
+            >
+              {base.label}
+            </button>
+          ))}
         </div>
       </section>
       <section className="mt-6">

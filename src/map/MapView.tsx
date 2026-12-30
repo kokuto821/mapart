@@ -2,6 +2,14 @@ import maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { useAppStore } from "../app/store";
 import { applyTheme } from "../art/layers";
+import {
+  effectivePhotoSource,
+  PHOTO_SOURCES,
+  type PhotoSource,
+  type TransformId,
+} from "../photo/photo";
+
+const PHOTO_LAYER_ID = "photo";
 
 const LIBERTY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
@@ -39,6 +47,9 @@ export function MapView() {
     // タイル取得失敗等の error で地図全体を消さない（部分障害隔離）。
     // WebGL不可はコンストラクタ例外で捕捉する。
     map.on("error", () => {});
+    // globe投影だと写真シェーダーがz12未満で空白になる（スパイクz11空白現象）。
+    // 日本専用アート用途ではmercator固定でよい。
+    map.on("style.load", () => map.setProjection({ type: "mercator" }));
     // 視覚回帰テスト用に地図インスタンスを公開する（読み取り専用の想定）
     (window as unknown as { __mapartMap?: maplibregl.Map }).__mapartMap = map;
     // テーマ適用: スタイル読込時と、テーマ/境界線トグル変更時
@@ -54,6 +65,61 @@ export function MapView() {
       lastTheme = s.theme;
       lastBoundary = s.boundaryVisible;
       if (map.isStyleLoaded()) applyCurrentTheme();
+    });
+    // 写真レイヤー: 遅延読み込みし、実効ソースが変わったときだけ差し替える。
+    // 変換・強さの変更は uniform 更新のみでタイル再取得しない。
+    let photoLayer: {
+      setTransform: (t: TransformId, strength: number) => void;
+    } | null = null;
+    let photoLayerSource: PhotoSource = "none";
+    let photoToken = 0;
+    const syncPhotoLayer = async () => {
+      const s = useAppStore.getState();
+      const effective = effectivePhotoSource(s.photo.source, s.zoom).source;
+      if (effective === photoLayerSource) {
+        if (photoLayer) {
+          photoLayer.setTransform(s.photo.transform, s.photo.strength);
+          map.triggerRepaint();
+        }
+        return;
+      }
+      const token = ++photoToken;
+      photoLayerSource = effective;
+      if (map.getLayer(PHOTO_LAYER_ID)) map.removeLayer(PHOTO_LAYER_ID);
+      photoLayer = null;
+      if (effective === "none") return;
+      const def = PHOTO_SOURCES.find((src) => src.id === effective);
+      if (!def) return;
+      try {
+        const { PhotoShaderLayer } = await import("../photo/layer");
+        if (token !== photoToken) return;
+        const layer = new PhotoShaderLayer(PHOTO_LAYER_ID, def);
+        const cur = useAppStore.getState();
+        layer.setTransform(cur.photo.transform, cur.photo.strength);
+        // 文字ラベルは写真の上に残す
+        const firstSymbol = map
+          .getStyle()
+          .layers.find(
+            (l) => l.id.startsWith("label_") || l.id.endsWith("_label"),
+          )?.id;
+        map.addLayer(layer, firstSymbol);
+        photoLayer = layer;
+        map.triggerRepaint();
+      } catch {
+        // 写真レイヤーの読み込み失敗で地図・アートは止めない（部分障害隔離）
+        photoLayerSource = "none";
+      }
+    };
+    map.on("style.load", () => void syncPhotoLayer());
+    const unsubscribePhoto = useAppStore.subscribe((s, prev) => {
+      if (s.photo !== prev.photo || s.zoom !== prev.zoom) {
+        if (map.isStyleLoaded()) void syncPhotoLayer();
+      }
+    });
+    // ズーム中も実効ソース（航空z14境界）・バッジ・出典を追随させる
+    map.on("zoom", () => {
+      const c = map.getCenter();
+      setView([c.lng, c.lat], map.getZoom());
     });
     map.on("moveend", () => {
       const c = map.getCenter();
@@ -77,8 +143,10 @@ export function MapView() {
       });
     });
     return () => {
+      photoToken++;
       unsubscribe();
       unsubscribeTheme();
+      unsubscribePhoto();
       map.remove();
     };
   }, [setView]);

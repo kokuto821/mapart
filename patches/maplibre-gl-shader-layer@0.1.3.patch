@@ -1,0 +1,18 @@
+diff --git a/dist-lib/maplibre-gl-shader-layer.js b/dist-lib/maplibre-gl-shader-layer.js
+index 60066455f9d30949bed53c3331046029be0b78ff..afda6a2861bcc557c24d2fc2653084c965a612d5 100644
+--- a/dist-lib/maplibre-gl-shader-layer.js
++++ b/dist-lib/maplibre-gl-shader-layer.js
+@@ -325,11 +325,11 @@ class C {
+     this.lastRenderProjectionMatrix = t, this.renderCallCounter++, this.scene.clear();
+     const i = r ? this.listTilesIndicesForMapBounds() : this.lastRenderTileIndicesForMapBounds;
+     this.lastRenderTileIndicesForMapBounds = i;
+-    const a = this.map.getProjection(), u = this.map.getZoom(), c = a && a.type === "globe" && u < 12, h = u >= 12, f = [];
++    const a = this.map.getProjection(), u = this.map.getZoom(), c = a && a.type === "globe" && u < 12, h = !c, f = [];
+     this.camera.matrixWorldAutoUpdate = !1;
+     const m = M.MercatorCoordinate.fromLngLat(this.map.getCenter(), 0), s = (d, g) => {
+       if (h) {
+-        const { mercSize: p, mercCenter: v } = G(g), y = v.meterInMercatorCoordinateUnits(), T = p / y, A = (v.x - m.x) / y, w = (v.y - m.y) / y;
++        const { mercSize: p, mercCenter: v } = G(g), y = m.meterInMercatorCoordinateUnits(), T = p / y, A = (v.x - m.x) / y, w = (v.y - m.y) / y;
+         d.scale.set(T, T, T), d.position.set(A, -w, 0), d.rotation.set(Math.PI, 0, 0);
+       } else
+         d.position.set(0, 0, 0), d.scale.set(1, 1, 1), d.rotation.set(0, 0, 0);

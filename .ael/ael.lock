@@ -41,7 +41,7 @@
         "tests::invariants.test::sharedUrlRestoresState": {
           "file": "tests/invariants.test.ts",
           "signature_hash": "180d1976c514c57173d8363dd611d0556cdea00528d24eb7b0dcc25ce257b671",
-          "body_hash": "4e54fbae5ae52894d2abc78c731cd0eafa79615351de082292f4095303e2ff2e"
+          "body_hash": "300865408d2e22e898275a83b0ac4eaf108f942cfabfa1bc5ff5c22f9e73cec0"
         }
       }
     },

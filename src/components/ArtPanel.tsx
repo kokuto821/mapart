@@ -17,6 +17,7 @@ import {
   PRESET_THEMES,
   type Theme,
 } from "../art/theme";
+import { TRANSFORMS } from "../photo/photo";
 
 function Swatches({ theme, testId }: { theme: Theme; testId?: string }) {
   return (
@@ -42,6 +43,9 @@ export function ArtPanel() {
   const setTheme = useAppStore((s) => s.setTheme);
   const updateThemeColor = useAppStore((s) => s.updateThemeColor);
   const toggleCategoryVisible = useAppStore((s) => s.toggleCategoryVisible);
+  const photo = useAppStore((s) => s.photo);
+  const setPhotoTransform = useAppStore((s) => s.setPhotoTransform);
+  const setPhotoStrength = useAppStore((s) => s.setPhotoStrength);
   const [candidates, setCandidates] = useState<MutationCandidate[]>([]);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 100000));
   const [editing, setEditing] = useState<Category>("water");
@@ -69,7 +73,13 @@ export function ArtPanel() {
   const shareUrl = () => {
     const s = useAppStore.getState();
     return `${window.location.origin}${window.location.pathname}${serializeUrlState(
-      { mode: s.mode, center: s.center, zoom: s.zoom, theme: s.theme },
+      {
+        mode: s.mode,
+        center: s.center,
+        zoom: s.zoom,
+        theme: s.theme,
+        photo: s.photo,
+      },
     )}`;
   };
 
@@ -91,7 +101,7 @@ export function ArtPanel() {
   };
 
   return (
-    <div className="text-neutral-700">
+    <div className="flex flex-col text-neutral-700">
       <section>
         <h2 className="text-sm font-semibold text-neutral-700">テーマ</h2>
         <p className="mt-2 text-base font-semibold">現在：{theme.name}</p>
@@ -250,6 +260,48 @@ export function ArtPanel() {
                 </li>
               ))}
             </ul>
+          </>
+        )}
+      </section>
+
+      <section className={photo.source !== "none" ? "-order-1 mb-8" : "mt-8"}>
+        <h2 className="text-sm font-semibold text-neutral-700">写真の色変換</h2>
+        {photo.source === "none" ? (
+          <p className="mt-1 text-xs text-neutral-500">
+            レイヤーで衛星・航空写真を選ぶと色変換できます
+          </p>
+        ) : (
+          <>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {TRANSFORMS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={photo.transform === t.id}
+                  onClick={() => setPhotoTransform(t.id)}
+                  className={
+                    photo.transform === t.id
+                      ? "rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
+                      : "rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600"
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <label className="mt-4 block text-xs font-semibold text-neutral-500">
+              変換の強さ
+              <input
+                type="range"
+                aria-label="変換の強さ"
+                min={0}
+                max={1}
+                step={0.01}
+                value={photo.strength}
+                onChange={(e) => setPhotoStrength(Number(e.target.value))}
+                className="mt-1 w-full"
+              />
+            </label>
           </>
         )}
       </section>

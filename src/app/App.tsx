@@ -1,5 +1,6 @@
 import { Attribution } from "../components/Attribution";
 import { Footer } from "../components/Footer";
+import { PhotoBadge } from "../components/PhotoBadge";
 import { SearchBar } from "../components/SearchBar";
 import { Sheet } from "../components/Sheet";
 import { MapControls } from "../map/MapControls";
@@ -11,6 +12,7 @@ export default function App() {
       <MapView />
       <MapControls />
       <SearchBar />
+      <PhotoBadge />
       <Attribution />
       <Footer />
       <Sheet />

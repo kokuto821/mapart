@@ -6,10 +6,16 @@ import {
   serializeTheme,
   type Theme,
 } from "../art/theme";
+import {
+  clampStrength,
+  DEFAULT_PHOTO,
+  isTransformId,
+  type PhotoState,
+} from "../photo/photo";
 import { IMPERIAL_PALACE, type Mode, useAppStore } from "./store";
 
 /**
- * URL スキーマ v=1（Phase 1: m/c/z/t）。写真 p・場所名 q は Phase 2-3。
+ * URL スキーマ v=1（m/c/z/t/p）。場所名 q は Phase 3。p は sat:exg:0.80 形式。
  * 不正な値は項目ごとに既定値へ落とし、全体をエラーにしない。
  */
 export interface UrlState {
@@ -17,6 +23,7 @@ export interface UrlState {
   center: [number, number];
   zoom: number;
   theme: Theme;
+  photo: PhotoState;
 }
 
 export const DEFAULT_URL_STATE: UrlState = {
@@ -24,13 +31,17 @@ export const DEFAULT_URL_STATE: UrlState = {
   center: IMPERIAL_PALACE,
   zoom: 14,
   theme: cloneTheme(DEFAULT_THEME),
+  photo: { ...DEFAULT_PHOTO },
 };
 
 const MIN_ZOOM = 4;
 const MAX_ZOOM = 18;
 
 export function serializeUrlState(
-  state: Omit<UrlState, "theme"> & { theme?: Theme },
+  state: Omit<UrlState, "theme" | "photo"> & {
+    theme?: Theme;
+    photo?: PhotoState;
+  },
 ): string {
   const params = new URLSearchParams({
     v: "1",
@@ -39,13 +50,37 @@ export function serializeUrlState(
     z: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.zoom)).toFixed(2),
     t: serializeTheme(state.theme ?? DEFAULT_THEME),
   });
+  const photo = state.photo ?? DEFAULT_PHOTO;
+  if (photo.source !== "none") {
+    const src = photo.source === "satellite" ? "sat" : "aer";
+    params.set(
+      "p",
+      `${src}:${photo.transform}:${clampStrength(photo.strength).toFixed(2)}`,
+    );
+  }
   return `?${params.toString()}`;
+}
+
+/** p パラメータを項目ごとに検証する。不正な項目だけ既定値へ落とす。 */
+function parsePhotoParam(raw: string | null): PhotoState {
+  if (!raw) return { ...DEFAULT_PHOTO };
+  const [src, transform, strength] = raw.split(":");
+  if (src !== "sat" && src !== "aer") return { ...DEFAULT_PHOTO };
+  return {
+    source: src === "sat" ? "satellite" : "aerial",
+    transform: isTransformId(transform) ? transform : "none",
+    strength: clampStrength(strength?.trim() ? Number(strength) : Number.NaN),
+  };
 }
 
 export function parseUrlState(search: string): UrlState {
   const params = new URLSearchParams(search);
   if (params.get("v") !== "1") {
-    return { ...DEFAULT_URL_STATE, theme: cloneTheme(DEFAULT_THEME) };
+    return {
+      ...DEFAULT_URL_STATE,
+      theme: cloneTheme(DEFAULT_THEME),
+      photo: { ...DEFAULT_PHOTO },
+    };
   }
 
   const mode: Mode = params.get("m") === "map" ? "map" : "art";
@@ -73,8 +108,9 @@ export function parseUrlState(search: string): UrlState {
   }
 
   const theme = parseThemeParam(params.get("t")) ?? cloneTheme(DEFAULT_THEME);
+  const photo = parsePhotoParam(params.get("p"));
 
-  return { mode, center, zoom, theme };
+  return { mode, center, zoom, theme, photo };
 }
 
 /**
@@ -92,6 +128,7 @@ export function applyInitialUrlState(search: string): UrlState {
     center: state.center,
     zoom: state.zoom,
     theme,
+    photo: state.photo,
   });
   return { ...state, theme };
 }
@@ -108,6 +145,7 @@ export function startUrlSync(): () => void {
       center: s.center,
       zoom: s.zoom,
       theme: s.theme,
+      photo: s.photo,
     });
     if (qs === last) return;
     last = qs;

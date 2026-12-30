@@ -5,6 +5,13 @@ import {
   DEFAULT_THEME,
   type Theme,
 } from "../art/theme";
+import {
+  clampStrength,
+  DEFAULT_PHOTO,
+  type PhotoSource,
+  type PhotoState,
+  type TransformId,
+} from "../photo/photo";
 
 export type Mode = "art" | "map";
 export type Tab = "layers" | "art" | "settings";
@@ -32,6 +39,11 @@ export interface AppState {
   theme: Theme;
   /** 境界線レイヤーの表示（テーマの7分類とは別枠）。 */
   boundaryVisible: boolean;
+  /** 写真ベースと色変換（Phase 2）。 */
+  photo: PhotoState;
+  setPhotoSource: (source: PhotoSource) => void;
+  setPhotoTransform: (transform: TransformId) => void;
+  setPhotoStrength: (strength: number) => void;
   setTheme: (theme: Theme) => void;
   /** 色変更でテーマ名は「カスタム」になる（プリセット名を偽らない）。 */
   updateThemeColor: (category: Category, color: string) => void;
@@ -61,6 +73,12 @@ export const useAppStore = create<AppState>((set) => ({
   activeTab: null,
   theme: cloneTheme(DEFAULT_THEME),
   boundaryVisible: false,
+  photo: { ...DEFAULT_PHOTO },
+  setPhotoSource: (source) => set((s) => ({ photo: { ...s.photo, source } })),
+  setPhotoTransform: (transform) =>
+    set((s) => ({ photo: { ...s.photo, transform } })),
+  setPhotoStrength: (strength) =>
+    set((s) => ({ photo: { ...s.photo, strength: clampStrength(strength) } })),
   setTheme: (theme) => set({ theme: cloneTheme(theme) }),
   updateThemeColor: (category, color) =>
     set((s) => ({

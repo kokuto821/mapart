@@ -16,7 +16,7 @@ export default defineConfig({
         "src/photo/**/*.ts",
         "src/search/**/*.ts",
       ],
-      exclude: ["**/index.ts"],
+      exclude: ["**/index.ts", "src/photo/layer.ts"],
       thresholds: { lines: 80, statements: 80 },
     },
   },

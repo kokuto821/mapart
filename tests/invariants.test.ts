@@ -78,8 +78,7 @@ export function partialFailureIsolation() {
 }
 
 export function sharedUrlRestoresState() {
-  // Phase 1: m/c/z/t の往復。写真の復元は Phase 2 で追加する
-  it("共有URLで中心・ズーム・モード・テーマが復元される", () => {
+  it("共有URLで中心・ズーム・モード・テーマ・写真が復元される", () => {
     const theme = {
       name: "カスタム",
       colors: {
@@ -107,6 +106,7 @@ export function sharedUrlRestoresState() {
         center: [139.75, 35.68],
         zoom: 12,
         theme,
+        photo: { source: "satellite", transform: "exg", strength: 0.8 },
       }),
     );
     expect(parsed.mode).toBe("map");
@@ -114,6 +114,11 @@ export function sharedUrlRestoresState() {
     expect(parsed.zoom).toBe(12);
     expect(parsed.theme.colors).toEqual(theme.colors);
     expect(parsed.theme.visible).toEqual(theme.visible);
+    expect(parsed.photo).toEqual({
+      source: "satellite",
+      transform: "exg",
+      strength: 0.8,
+    });
   });
 }
 
