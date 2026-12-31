@@ -41,6 +41,7 @@ export function SearchBar() {
 
   const fail = (error: unknown, controller: AbortController) => {
     if (controller.signal.aborted) return;
+    useAppStore.getState().setSearchResults([]);
     setStatus({
       kind: "error",
       message:
@@ -59,6 +60,7 @@ export function SearchBar() {
     fetchSuggest(q, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
+        useAppStore.getState().setSearchResults(result.places);
         setStatus(
           result.places.length === 0 && result.vocabulary.length === 0
             ? { kind: "zero" }
@@ -75,11 +77,14 @@ export function SearchBar() {
     const controller = new AbortController();
     abortRef.current = controller;
     lastActionRef.current = () => runSearch(q, around);
+    // 新規検索では古いピンを消す
+    useAppStore.getState().setSearchResults([]);
     setStatus({ kind: "loading" });
     setOpen(true);
     fetchSearch(q, around, controller.signal)
       .then((places) => {
         if (controller.signal.aborted) return;
+        useAppStore.getState().setSearchResults(places);
         setStatus(
           places.length === 0 ? { kind: "zero" } : { kind: "results", places },
         );
@@ -181,6 +186,9 @@ export function SearchBar() {
             setOpen(true);
             if (e.target.value.trim().length === 0) {
               abortRef.current?.abort();
+              // 検索クリアでピンも選択も消す
+              useAppStore.getState().setSearchResults([]);
+              useAppStore.getState().setSelectedPlace(null);
               setStatus({ kind: "idle" });
             }
           }}

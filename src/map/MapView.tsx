@@ -8,6 +8,7 @@ import {
   type PhotoSource,
   type TransformId,
 } from "../photo/photo";
+import { MapPins } from "./MapPins";
 
 const PHOTO_LAYER_ID = "photo";
 
@@ -21,6 +22,7 @@ export function MapView() {
   const containerRef = useRef<HTMLDivElement>(null);
   const setView = useAppStore((s) => s.setView);
   const [failed, setFailed] = useState(false);
+  const [mapObj, setMapObj] = useState<maplibregl.Map | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -47,6 +49,7 @@ export function MapView() {
     // タイル取得失敗等の error で地図全体を消さない（部分障害隔離）。
     // WebGL不可はコンストラクタ例外で捕捉する。
     map.on("error", () => {});
+    setMapObj(map);
     // globe投影だと写真シェーダーがz12未満で空白になる（スパイクz11空白現象）。
     // 日本専用アート用途ではmercator固定でよい。
     map.on("style.load", () => map.setProjection({ type: "mercator" }));
@@ -143,6 +146,7 @@ export function MapView() {
       });
     });
     return () => {
+      setMapObj(null);
       photoToken++;
       unsubscribe();
       unsubscribeTheme();
@@ -162,6 +166,7 @@ export function MapView() {
   return (
     <div className="absolute inset-0">
       <div ref={containerRef} className="h-full w-full" />
+      {mapObj && <MapPins map={mapObj} />}
     </div>
   );
 }

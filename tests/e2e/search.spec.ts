@@ -45,7 +45,7 @@ test("検索して場所詳細を開き、この場所でアートを作ると�
   );
   await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=14.00");
   await page.getByLabel("場所を検索").fill("真鶴");
-  await page.getByRole("button", { name: /真鶴港食堂/ }).click();
+  await page.getByRole("button", { name: /真鶴港食堂 restaurant/ }).click();
   await expect(
     page.getByRole("button", { name: /この場所でアートを作る/ }),
   ).toBeVisible();
@@ -53,4 +53,45 @@ test("検索して場所詳細を開き、この場所でアートを作ると�
   await page.getByRole("button", { name: /この場所でアートを作る/ }).click();
   await expect(page.getByRole("heading", { name: "テーマ" })).toBeVisible();
   await expect(page).toHaveURL(/q=/);
+});
+
+test("検索したとき、かわいいピンが出て、タップで場所詳細が開く", async ({
+  page,
+}) => {
+  const place = (name: string, lat: number, lng: number) => ({
+    name,
+    address: "東京都千代田区1-1",
+    prefecture: "東京都",
+    city: "千代田区",
+    lat,
+    lng,
+    category: "cafe",
+    source: "overture",
+    licenses: ["CDLA-Permissive-2.0"],
+    attributions: ["Overture Maps Foundation"],
+  });
+  await page.route("https://api.openpoiapi.com/v1/suggest**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        count: 2,
+        suggestions: [
+          place("皇居カフェ", 35.6852, 139.7528),
+          place("丸の内カフェ", 35.6862, 139.7538),
+        ],
+        vocabulary: [],
+      }),
+    }),
+  );
+  await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=15.00");
+  await page.getByLabel("場所を検索").fill("カフェ");
+  await expect(page.getByTestId("map-pin")).toHaveCount(2);
+  await page.getByTestId("map-pin").nth(1).click();
+  await expect(
+    page.getByRole("button", { name: /この場所でアートを作る/ }),
+  ).toBeVisible();
+  await expect(page.getByTestId("map-pin-selected")).toHaveCount(1);
+  await expect(page.getByTestId("map-pin-selected")).toContainText(
+    "丸の内カフェ",
+  );
 });

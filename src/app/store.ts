@@ -44,6 +44,8 @@ export interface AppState {
   photo: PhotoState;
   /** 選択中の場所（検索結果・詳細）。モード切替でも保持する。 */
   selectedPlace: Place | null;
+  /** 地図ピン表示用の検索結果。検索クリア・新規検索で入れ替わる。 */
+  searchResults: Place[];
   /** 共有URLの q（表示用場所名）。選択場所が無い間も保持する。 */
   placeName: string | null;
   setPhotoSource: (source: PhotoSource) => void;
@@ -66,6 +68,7 @@ export interface AppState {
   /** 場所を選択して詳細シートを開く（内部モードは map）。 */
   openPlace: (place: Place) => void;
   setSelectedPlace: (place: Place | null) => void;
+  setSearchResults: (places: Place[]) => void;
   setMode: (mode: Mode) => void;
   /** 選択場所でアートを作る: mode/中心/シートを原子的に切り替える。 */
   makeArtAtSelectedPlace: () => void;
@@ -86,6 +89,7 @@ export const useAppStore = create<AppState>((set) => ({
   boundaryVisible: false,
   photo: { ...DEFAULT_PHOTO },
   selectedPlace: null,
+  searchResults: [],
   placeName: null,
   setPhotoSource: (source) => set((s) => ({ photo: { ...s.photo, source } })),
   setPhotoTransform: (transform) =>
@@ -135,6 +139,7 @@ export const useAppStore = create<AppState>((set) => ({
       mode: "map",
     }),
   setSelectedPlace: (selectedPlace) => set({ selectedPlace }),
+  setSearchResults: (searchResults) => set({ searchResults }),
   setMode: (mode) => set({ mode }),
   makeArtAtSelectedPlace: () =>
     set((s) =>
