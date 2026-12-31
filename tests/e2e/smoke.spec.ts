@@ -42,3 +42,54 @@ test("シートを開くとき、最前面に出てフッターと出典iアイ�
   await page.getByRole("button", { name: "設定" }).click();
   await expect(page.getByText(/出典・About/)).toBeVisible();
 });
+
+test("シートを下にドラッグするとき、約18%のピークで止まり、さらに下で閉じる", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "レイヤー" }).click();
+  await expect(page.getByRole("heading", { name: "ベース" })).toBeVisible();
+
+  const visibleRatio = () =>
+    page.evaluate(() => {
+      const sheet = document.querySelector("[data-vaul-drawer]");
+      if (!sheet) return 0;
+      const rect = sheet.getBoundingClientRect();
+      return (window.innerHeight - Math.max(rect.top, 0)) / window.innerHeight;
+    });
+  const dragHandleTo = async (targetRatio: number) => {
+    const handle = page.locator("[data-vaul-handle]");
+    const box = await handle.boundingBox();
+    if (!box) throw new Error("handle not found");
+    const x = box.x + box.width / 2;
+    const startY = box.y + box.height / 2;
+    const endY = 844 * (1 - targetRatio) + 10;
+    await page.mouse.move(x, startY);
+    await page.mouse.down();
+    await page.mouse.move(x, endY, { steps: 20 });
+    await page.mouse.up();
+  };
+
+  // 開いた直後は60%
+  await expect.poll(visibleRatio).toBeGreaterThan(0.55);
+  await expect.poll(visibleRatio).toBeLessThan(0.65);
+
+  // 下にドラッグすると約18%のピークで止まり、タイトルが見えたまま開いている
+  await dragHandleTo(0.3);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.16);
+  await expect.poll(visibleRatio).toBeLessThan(0.2);
+  await expect(
+    page.locator("[data-vaul-drawer]").getByText("レイヤー", { exact: true }),
+  ).toBeVisible();
+
+  // 上にドラッグすると60%以上に戻る
+  await dragHandleTo(0.8);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.55);
+
+  // ピークより下までスワイプすると閉じる
+  await dragHandleTo(0.21);
+  await expect.poll(visibleRatio).toBeLessThan(0.2);
+  await dragHandleTo(0.02);
+  await expect(page.locator("[data-vaul-drawer]")).toBeHidden();
+});
