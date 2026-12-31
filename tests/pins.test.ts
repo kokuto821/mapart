@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useAppStore } from "../src/app/store";
-import { buildPins, pinStyleForPlace, placeKey } from "../src/search/pins";
+import {
+  buildPins,
+  pinScaleForZoom,
+  pinStyleForPlace,
+  placeKey,
+} from "../src/search/pins";
 import type { Place } from "../src/search/search";
 
 function place(overrides: Partial<Place> = {}): Place {
@@ -62,6 +67,35 @@ describe("ピン模型［正常系］", () => {
     const a = place({ name: "A" });
     expect(buildPins([a, { ...a }], null)).toHaveLength(1);
     expect(placeKey(a)).toBe(placeKey({ ...a }));
+  });
+});
+
+describe("ピンサイズ［正常系］", () => {
+  it("ズームが上がるほど、ピンの倍率が大きくなる", () => {
+    const zooms = [5, 8, 10, 12, 14, 15, 16, 18, 20];
+    const scales = zooms.map(pinScaleForZoom);
+    for (let i = 1; i < scales.length; i++) {
+      expect(scales[i]).toBeGreaterThanOrEqual(scales[i - 1] ?? 0);
+    }
+    expect(pinScaleForZoom(11)).toBeLessThan(pinScaleForZoom(15));
+    expect(pinScaleForZoom(15)).toBeLessThan(pinScaleForZoom(18));
+  });
+
+  it("通常ズーム（15）のとき、倍率は等倍になる", () => {
+    expect(pinScaleForZoom(15)).toBe(1);
+  });
+});
+
+describe("ピンサイズ［異常系］", () => {
+  it("極端に引いた／寄ったとき、倍率は下限・上限で止まる", () => {
+    expect(pinScaleForZoom(0)).toBe(pinScaleForZoom(8));
+    expect(pinScaleForZoom(8)).toBeGreaterThanOrEqual(0.5);
+    expect(pinScaleForZoom(22)).toBe(pinScaleForZoom(18));
+    expect(pinScaleForZoom(18)).toBeLessThanOrEqual(1.2);
+  });
+
+  it("ズームが壊れているとき、等倍になる", () => {
+    expect(pinScaleForZoom(Number.NaN)).toBe(1);
   });
 });
 

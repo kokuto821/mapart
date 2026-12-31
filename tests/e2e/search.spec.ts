@@ -100,3 +100,51 @@ test("検索したとき、かわいいピンが出て、タップで場所詳�
     "丸の内カフェ",
   );
 });
+
+test("ズームインしたとき、ピンが大きくなる", async ({ page }) => {
+  await page.route("https://api.openpoiapi.com/v1/suggest**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        count: 1,
+        suggestions: [
+          {
+            name: "皇居カフェ",
+            address: "東京都千代田区1-1",
+            prefecture: "東京都",
+            city: "千代田区",
+            lat: 35.6852,
+            lng: 139.7528,
+            category: "cafe",
+            source: "overture",
+            licenses: ["CDLA-Permissive-2.0"],
+            attributions: ["Overture Maps Foundation"],
+          },
+        ],
+        vocabulary: [],
+      }),
+    }),
+  );
+  await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=11.00");
+  await page.getByLabel("場所を検索").fill("カフェ");
+  await expect(page.getByTestId("map-pin")).toHaveCount(1);
+  const graphic = page.getByTestId("map-pin-graphic").first();
+  const before = await graphic.boundingBox();
+  expect(before).not.toBeNull();
+  // 引いた状態では等倍(44px)より小さい
+  expect(before?.width ?? 99).toBeLessThan(40);
+
+  const canvas = page.locator("canvas.maplibregl-canvas");
+  const box = await canvas.boundingBox();
+  await page.mouse.move(
+    (box?.x ?? 0) + (box?.width ?? 0) / 2,
+    (box?.y ?? 0) + (box?.height ?? 0) / 2,
+  );
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(150);
+  }
+  await expect
+    .poll(async () => (await graphic.boundingBox())?.width ?? 0)
+    .toBeGreaterThan((before?.width ?? 0) + 8);
+});

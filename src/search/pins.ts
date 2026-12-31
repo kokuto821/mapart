@@ -152,6 +152,38 @@ function formatCoord(value: number): string {
   return Number.isFinite(value) ? value.toFixed(6) : String(value);
 }
 
+/**
+ * ズーム→ピン倍率の対応表（線形補間、両端でクランプ）。
+ * 引くほど小さく（z8以下 0.55倍）、寄るほど大きく（z18以上 1.15倍）。
+ * z15で等倍＝従来サイズ。
+ */
+const PIN_SCALE_ANCHORS: readonly (readonly [number, number])[] = [
+  [8, 0.55],
+  [12, 0.75],
+  [15, 1],
+  [18, 1.15],
+];
+
+/** 地図ズームに応じたピン表示倍率を返す。 */
+export function pinScaleForZoom(zoom: number): number {
+  if (!Number.isFinite(zoom)) return 1;
+  const first = PIN_SCALE_ANCHORS[0] as readonly [number, number];
+  const last = PIN_SCALE_ANCHORS[PIN_SCALE_ANCHORS.length - 1] as readonly [
+    number,
+    number,
+  ];
+  if (zoom <= first[0]) return first[1];
+  if (zoom >= last[0]) return last[1];
+  for (let i = 1; i < PIN_SCALE_ANCHORS.length; i++) {
+    const [z1, s1] = PIN_SCALE_ANCHORS[i] as readonly [number, number];
+    if (zoom <= z1) {
+      const [z0, s0] = PIN_SCALE_ANCHORS[i - 1] as readonly [number, number];
+      return s0 + ((s1 - s0) * (zoom - z0)) / (z1 - z0);
+    }
+  }
+  return last[1];
+}
+
 /** 場所の一意キー（重複排除・React key 用）を返す。 */
 export function placeKey(place: Place): string {
   return `${place.name}@${formatCoord(place.lat)},${formatCoord(place.lng)}`;
