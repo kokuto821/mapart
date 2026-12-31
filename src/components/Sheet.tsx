@@ -17,6 +17,8 @@ const TITLES = {
  * ボトムシート骨格。既定60%、上ドラッグで100%、閉じるボタンと下スワイプで閉じる。
  * レイヤーシートにベース切替・重ね要素、アートシートにテーマ・書き出し・共有の
  * 置き場を用意する。中身は各フェーズで実装する。
+ * z-indexは最前面（z-[80]）: 検索ピン・浮動ボタン・検索バー・出典iアイコン・
+ * フッターより手前に出す（Sato指示 2026-12-31）。閉じれば出典・フッターに到達できる。
  */
 export function Sheet() {
   const activeTab = useAppStore((s) => s.activeTab);
@@ -45,7 +47,7 @@ export function Sheet() {
       setActiveSnapPoint={setSnap}
     >
       <Drawer.Portal>
-        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex h-full max-h-[97%] flex-col rounded-t-2xl bg-white outline-none">
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-[80] flex h-full max-h-[97%] flex-col rounded-t-2xl bg-white outline-none">
           <Drawer.Handle className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-neutral-300" />
           <div className="flex items-center justify-between px-4 py-3">
             <Drawer.Title className="text-base font-semibold">

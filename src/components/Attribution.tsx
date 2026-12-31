@@ -7,7 +7,7 @@ import { effectivePhotoSource, PHOTO_SOURCES } from "../photo/photo";
  * 出典表示。既定は右下のiアイコンだけを常時表示し、タップで文言を展開する
  * （MapLibreのcompact attributionと同じ考え方）。アイコン自体を消す経路はなく、
  * 出典へは常時到達できる（AEL不変条件 attribution_always_visible）。
- * シート（z-50）より前面に置く。
+ * シート開放中はシート（最前面）が覆うが、閉じれば常時到達できる。
  */
 export function Attribution() {
   const [expanded, setExpanded] = useState(false);
