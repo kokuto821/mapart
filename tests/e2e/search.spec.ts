@@ -129,10 +129,12 @@ test("ズームインしたとき、ピンが大きくなる", async ({ page }) 
   await page.getByLabel("場所を検索").fill("カフェ");
   await expect(page.getByTestId("map-pin")).toHaveCount(1);
   const graphic = page.getByTestId("map-pin-graphic").first();
+  // 引いた状態では等倍(44px)より小さい（倍率適用はrAF後なのでpollで待つ）
+  await expect
+    .poll(async () => (await graphic.boundingBox())?.width ?? 99)
+    .toBeLessThan(40);
   const before = await graphic.boundingBox();
   expect(before).not.toBeNull();
-  // 引いた状態では等倍(44px)より小さい
-  expect(before?.width ?? 99).toBeLessThan(40);
 
   const canvas = page.locator("canvas.maplibregl-canvas");
   const box = await canvas.boundingBox();
