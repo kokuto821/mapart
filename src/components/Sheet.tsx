@@ -4,8 +4,14 @@ import { Drawer } from "vaul";
 import { useAppStore } from "../app/store";
 import { ArtPanel } from "./ArtPanel";
 import { LayersPanel } from "./LayersPanel";
+import { PlacePanel } from "./PlacePanel";
 
-const TITLES = { layers: "レイヤー", art: "アート", settings: "設定" } as const;
+const TITLES = {
+  layers: "レイヤー",
+  art: "アート",
+  settings: "設定",
+  place: "場所",
+} as const;
 
 /**
  * ボトムシート骨格。既定60%、上ドラッグで100%、閉じるボタンと下スワイプで閉じる。
@@ -62,6 +68,8 @@ export function Sheet() {
               <LayersPanel />
             ) : activeTab === "art" ? (
               <ArtPanel />
+            ) : activeTab === "place" ? (
+              <PlacePanel />
             ) : (
               <p className="text-neutral-500">
                 出典・About・保存データの削除はここに入ります。

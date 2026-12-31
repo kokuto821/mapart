@@ -12,9 +12,10 @@ import {
   type PhotoState,
   type TransformId,
 } from "../photo/photo";
+import type { Place } from "../search/search";
 
 export type Mode = "art" | "map";
-export type Tab = "layers" | "art" | "settings";
+export type Tab = "layers" | "art" | "settings" | "place";
 /** [経度, 緯度] の順（MapLibre準拠）。URLの c は緯度,経度で逆順なので注意。 */
 export type LngLat = [lng: number, lat: number];
 
@@ -41,6 +42,10 @@ export interface AppState {
   boundaryVisible: boolean;
   /** 写真ベースと色変換（Phase 2）。 */
   photo: PhotoState;
+  /** 選択中の場所（検索結果・詳細）。モード切替でも保持する。 */
+  selectedPlace: Place | null;
+  /** 共有URLの q（表示用場所名）。選択場所が無い間も保持する。 */
+  placeName: string | null;
   setPhotoSource: (source: PhotoSource) => void;
   setPhotoTransform: (transform: TransformId) => void;
   setPhotoStrength: (strength: number) => void;
@@ -58,6 +63,12 @@ export interface AppState {
   ) => void;
   /** 同じタブを再指定すると閉じる（トグル）。null で明示的に閉じる。 */
   toggleActiveTab: (tab: Tab | null) => void;
+  /** 場所を選択して詳細シートを開く（内部モードは map）。 */
+  openPlace: (place: Place) => void;
+  setSelectedPlace: (place: Place | null) => void;
+  setMode: (mode: Mode) => void;
+  /** 選択場所でアートを作る: mode/中心/シートを原子的に切り替える。 */
+  makeArtAtSelectedPlace: () => void;
 }
 
 // 皇居フォールバック（現在地が取れない場合の初期表示）
@@ -74,6 +85,8 @@ export const useAppStore = create<AppState>((set) => ({
   theme: cloneTheme(DEFAULT_THEME),
   boundaryVisible: false,
   photo: { ...DEFAULT_PHOTO },
+  selectedPlace: null,
+  placeName: null,
   setPhotoSource: (source) => set((s) => ({ photo: { ...s.photo, source } })),
   setPhotoTransform: (transform) =>
     set((s) => ({ photo: { ...s.photo, transform } })),
@@ -114,4 +127,17 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   toggleActiveTab: (tab) =>
     set((s) => ({ activeTab: s.activeTab === tab ? null : tab })),
+  openPlace: (place) =>
+    set({
+      selectedPlace: place,
+      placeName: place.name,
+      activeTab: "place",
+      mode: "map",
+    }),
+  setSelectedPlace: (selectedPlace) => set({ selectedPlace }),
+  setMode: (mode) => set({ mode }),
+  makeArtAtSelectedPlace: () =>
+    set((s) =>
+      s.selectedPlace ? { mode: "art" as Mode, activeTab: "art" as Tab } : s,
+    ),
 }));

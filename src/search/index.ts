@@ -1,2 +1,1 @@
-// Phase 0: 境界のみ。中身は今後のフェーズで実装する。
-export {};
+export * from "./search";

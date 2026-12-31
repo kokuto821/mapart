@@ -15,7 +15,7 @@ import {
 import { IMPERIAL_PALACE, type Mode, useAppStore } from "./store";
 
 /**
- * URL スキーマ v=1（m/c/z/t/p）。場所名 q は Phase 3。p は sat:exg:0.80 形式。
+ * URL スキーマ v=1（m/c/z/t/p/q）。p は sat:exg:0.80 形式、q は選択場所名。
  * 不正な値は項目ごとに既定値へ落とし、全体をエラーにしない。
  */
 export interface UrlState {
@@ -24,6 +24,7 @@ export interface UrlState {
   zoom: number;
   theme: Theme;
   photo: PhotoState;
+  placeName: string | null;
 }
 
 export const DEFAULT_URL_STATE: UrlState = {
@@ -32,15 +33,17 @@ export const DEFAULT_URL_STATE: UrlState = {
   zoom: 14,
   theme: cloneTheme(DEFAULT_THEME),
   photo: { ...DEFAULT_PHOTO },
+  placeName: null,
 };
 
 const MIN_ZOOM = 4;
 const MAX_ZOOM = 18;
 
 export function serializeUrlState(
-  state: Omit<UrlState, "theme" | "photo"> & {
+  state: Omit<UrlState, "theme" | "photo" | "placeName"> & {
     theme?: Theme;
     photo?: PhotoState;
+    placeName?: string | null;
   },
 ): string {
   const params = new URLSearchParams({
@@ -58,6 +61,7 @@ export function serializeUrlState(
       `${src}:${photo.transform}:${clampStrength(photo.strength).toFixed(2)}`,
     );
   }
+  if (state.placeName) params.set("q", state.placeName);
   return `?${params.toString()}`;
 }
 
@@ -80,6 +84,7 @@ export function parseUrlState(search: string): UrlState {
       ...DEFAULT_URL_STATE,
       theme: cloneTheme(DEFAULT_THEME),
       photo: { ...DEFAULT_PHOTO },
+      placeName: null,
     };
   }
 
@@ -110,27 +115,133 @@ export function parseUrlState(search: string): UrlState {
   const theme = parseThemeParam(params.get("t")) ?? cloneTheme(DEFAULT_THEME);
   const photo = parsePhotoParam(params.get("p"));
 
-  return { mode, center, zoom, theme, photo };
+  const q = params.get("q")?.trim();
+  return { mode, center, zoom, theme, photo, placeName: q ? q : null };
+}
+
+const LAST_STATE_KEY = "mapart:last-state";
+const GEO_ASKED_KEY = "mapart:geo-asked";
+
+interface LastState {
+  mode: Mode;
+  center: [number, number];
+  zoom: number;
+}
+
+function loadLastState(): LastState | null {
+  try {
+    const raw = localStorage.getItem(LAST_STATE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Partial<LastState>;
+    if (
+      Array.isArray(v.center) &&
+      v.center.length === 2 &&
+      v.center.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+      Math.abs(v.center[0] as number) <= 180 &&
+      Math.abs(v.center[1] as number) <= 90 &&
+      typeof v.zoom === "number" &&
+      Number.isFinite(v.zoom)
+    ) {
+      return {
+        mode: v.mode === "map" ? "map" : "art",
+        center: [v.center[0] as number, v.center[1] as number],
+        zoom: Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.zoom)),
+      };
+    }
+  } catch {
+    // 壊れた保存は無視する（部分障害隔離）
+  }
+  return null;
+}
+
+function saveLastState(state: LastState): void {
+  try {
+    localStorage.setItem(LAST_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // 保存できなくても表示は止めない
+  }
 }
 
 /**
- * 起動時に共有URLを store へ適用する。
- * 優先順位: 共有URLの t > 端末内保存の現在テーマ > 既定（北欧）。
+ * 起動時に初期状態を store へ適用する。
+ * 優先順位: 共有URL > 端末内保存（前回状態）> 現在地（許可時）> 皇居。
+ * 現在地は初回のみ聞く。戻り値 needsGeolocation が true のときだけ
+ * 呼び出し側が geolocation を求める（拒否後は二度と自動で聞かない）。
  */
-export function applyInitialUrlState(search: string): UrlState {
+export function applyInitialUrlState(
+  search: string,
+): UrlState & { needsGeolocation: boolean } {
+  const params = new URLSearchParams(search);
   const state = parseUrlState(search);
-  const hasThemeParam = new URLSearchParams(search).has("t");
+  const hasThemeParam = params.has("t");
   const theme = hasThemeParam
     ? state.theme
     : (loadCurrentTheme() ?? state.theme);
+  const hasSharedView =
+    params.get("v") === "1" &&
+    (params.has("c") || params.has("m") || params.has("z"));
+  const last = hasSharedView ? null : loadLastState();
+  const view = last ?? state;
   useAppStore.setState({
-    mode: state.mode,
-    center: state.center,
-    zoom: state.zoom,
+    mode: view.mode,
+    center: view.center,
+    zoom: view.zoom,
     theme,
     photo: state.photo,
+    placeName: state.placeName,
   });
-  return { ...state, theme };
+  let geoAsked = false;
+  try {
+    geoAsked = localStorage.getItem(GEO_ASKED_KEY) === "1";
+    if (!geoAsked) {
+      // 書き込めない環境では「聞いた」記録が残らず毎回聞くことになるため聞かない
+      localStorage.setItem(GEO_ASKED_KEY, "0");
+      localStorage.removeItem(GEO_ASKED_KEY);
+    }
+  } catch {
+    geoAsked = true;
+  }
+  return {
+    ...state,
+    mode: view.mode,
+    center: view.center,
+    zoom: view.zoom,
+    theme,
+    needsGeolocation: !hasSharedView && !last && !geoAsked,
+  };
+}
+
+/** 起動時の現在地取得（初回のみ）。許可時は中心へ、拒否・失敗時は皇居のまま。 */
+export function requestInitialGeolocation(): void {
+  try {
+    localStorage.setItem(GEO_ASKED_KEY, "1");
+  } catch {
+    // 保存できなくても取得自体は試みる
+  }
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const s = useAppStore.getState();
+      // 取得待ちの間にユーザーが操作していたら奪わない
+      if (
+        s.selectedPlace ||
+        s.activeTab !== null ||
+        s.center[0] !== IMPERIAL_PALACE[0] ||
+        s.center[1] !== IMPERIAL_PALACE[1]
+      ) {
+        return;
+      }
+      useAppStore.setState({ mode: "art" });
+      useAppStore.getState().requestMove({
+        center: [pos.coords.longitude, pos.coords.latitude],
+        zoom: 14,
+      });
+    },
+    () => {
+      // 拒否・失敗: 皇居フォールバックのまま。再要求はボタンからのみ
+    },
+    { timeout: 10000 },
+  );
 }
 
 /**
@@ -146,10 +257,12 @@ export function startUrlSync(): () => void {
       zoom: s.zoom,
       theme: s.theme,
       photo: s.photo,
+      placeName: s.selectedPlace?.name ?? s.placeName,
     });
     if (qs === last) return;
     last = qs;
     window.history.replaceState(null, "", qs);
     saveCurrentTheme(s.theme);
+    saveLastState({ mode: s.mode, center: s.center, zoom: s.zoom });
   });
 }

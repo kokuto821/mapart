@@ -79,6 +79,7 @@ export function ArtPanel() {
         zoom: s.zoom,
         theme: s.theme,
         photo: s.photo,
+        placeName: s.selectedPlace?.name ?? s.placeName,
       },
     )}`;
   };

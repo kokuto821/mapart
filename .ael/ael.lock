@@ -14,7 +14,7 @@
         "tests::invariants.test::modeSwitchCarriesState": {
           "file": "tests/invariants.test.ts",
           "signature_hash": "4a9fa2c4288497cb0025d8a94c1441e623335768ec3d382f72cc9c18885da4d2",
-          "body_hash": "e96fb8bf478c4fc6f668b3868ff0d01062182c7d7d8a223a8b9935f13aeb5317"
+          "body_hash": "71367331d99268d8f87256b751f2980b34887e6910c7159794fcce8045e38191"
         }
       }
     },
@@ -32,7 +32,7 @@
         "tests::invariants.test::partialFailureIsolation": {
           "file": "tests/invariants.test.ts",
           "signature_hash": "fbb7e862e3b95849af426eb62ddf113bcff90899a1ff40cd7dd10bda70958fc1",
-          "body_hash": "fa08821b4f1acc36c1aa44ffde64f44fffb3b331254b0d9f213bb8ac9443e500"
+          "body_hash": "c1698b99b4ef41eae68331e2fbae14848beb696a33d4a8f5a956fc05caffb0f7"
         }
       }
     },

@@ -1,0 +1,56 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Phase 3 完了確認: 検索→詳細→アートの1本道。
+ * OpenPOI は実API形状でモックする（外部依存でE2Eを落とさない）。
+ */
+test("検索して場所詳細を開き、この場所でアートを作るとき、アートシートが開く", async ({
+  page,
+}) => {
+  await page.route("https://api.openpoiapi.com/v1/suggest**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        count: 1,
+        scope: "nationwide",
+        suggestions: [
+          {
+            name: "真鶴港食堂",
+            address: "神奈川県足柄下郡真鶴町真鶴1-1",
+            prefecture: "神奈川県",
+            city: "真鶴町",
+            lat: 35.15581,
+            lng: 139.13933,
+            category: "restaurant",
+            business_type: "restaurant",
+            source: "overture",
+            licenses: ["CDLA-Permissive-2.0"],
+            attributions: ["Overture Maps Foundation, overturemaps.org"],
+          },
+        ],
+        vocabulary: [
+          {
+            type: "place",
+            label: "真鶴町",
+            query: "真鶴町",
+            prefecture: "神奈川県",
+            city: "真鶴町",
+            center: [139.13933, 35.15581],
+            bbox: [139.13, 35.14, 139.15, 35.16],
+            count: 19,
+          },
+        ],
+      }),
+    }),
+  );
+  await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=14.00");
+  await page.getByLabel("場所を検索").fill("真鶴");
+  await page.getByRole("button", { name: /真鶴港食堂/ }).click();
+  await expect(
+    page.getByRole("button", { name: /この場所でアートを作る/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/Overture Maps Foundation/)).toBeVisible();
+  await page.getByRole("button", { name: /この場所でアートを作る/ }).click();
+  await expect(page.getByRole("heading", { name: "テーマ" })).toBeVisible();
+  await expect(page).toHaveURL(/q=/);
+});

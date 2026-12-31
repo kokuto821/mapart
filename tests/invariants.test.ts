@@ -1,12 +1,16 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { setupServer } from "msw/node";
 import { createElement } from "react";
-import { beforeEach, describe, expect, it, test } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ALLOWED_DESTINATIONS } from "../src/app/destinations";
 import { useAppStore } from "../src/app/store";
 import { parseUrlState, serializeUrlState } from "../src/app/url";
 import { Attribution } from "../src/components/Attribution";
+import { Footer } from "../src/components/Footer";
+import { SearchBar } from "../src/components/SearchBar";
+import { openPoiHandlers } from "./mocks/openpoi";
 
 // AEL不変条件の verified_by アンカー。関数名は .ael/system.k と一致させる。
 
@@ -63,18 +67,61 @@ export function noOwnServerDestinations() {
 
 export function modeSwitchCarriesState() {
   it("モード切替で中心とズームが保たれる", () => {
-    useAppStore.setState({ mode: "art", center: [139.75, 35.68], zoom: 14 });
+    const place = {
+      name: "皇居",
+      category: "park",
+      address: "",
+      prefecture: "東京都",
+      city: "千代田区",
+      lat: 35.68,
+      lng: 139.75,
+      website: "",
+      licenses: [],
+      attributions: [],
+      source: "test",
+    };
+    useAppStore.setState({
+      mode: "art",
+      center: [139.75, 35.68],
+      zoom: 14,
+      selectedPlace: place,
+    });
     useAppStore.getState().toggleMode();
     const s = useAppStore.getState();
     expect(s.mode).toBe("map");
     expect(s.center).toEqual([139.75, 35.68]);
     expect(s.zoom).toBe(14);
+    expect(s.selectedPlace).toEqual(place);
   });
 }
 
 export function partialFailureIsolation() {
-  // TODO(Phase 3): MSWでOpenPOI失敗を再現し、検索だけがエラー表示になることを検証する
-  test.todo("検索API失敗時も地図とアートが止まらない");
+  it("検索API失敗時も地図とアートが止まらない", async () => {
+    const server = setupServer(...openPoiHandlers);
+    server.listen();
+    try {
+      render(
+        createElement(
+          "div",
+          null,
+          createElement(SearchBar),
+          createElement(Footer),
+        ),
+      );
+      fireEvent.change(screen.getByLabelText("場所を検索"), {
+        target: { value: "__429__" },
+      });
+      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "再試行" })).toBeEnabled();
+      // アート導線（中央丸ボタン）とレイヤーは生きている
+      expect(
+        screen.getByRole("button", { name: "アートの詳細を開く" }),
+      ).toBeEnabled();
+      expect(screen.getByRole("button", { name: "レイヤー" })).toBeEnabled();
+    } finally {
+      server.close();
+    }
+  });
 }
 
 export function sharedUrlRestoresState() {

@@ -2,9 +2,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import "./index.css";
-import { applyInitialUrlState, startUrlSync } from "./app/url";
+import {
+  applyInitialUrlState,
+  requestInitialGeolocation,
+  startUrlSync,
+} from "./app/url";
 
-applyInitialUrlState(window.location.search);
+const initial = applyInitialUrlState(window.location.search);
+if (initial.needsGeolocation) requestInitialGeolocation();
 startUrlSync();
 
 const root = document.getElementById("root");
