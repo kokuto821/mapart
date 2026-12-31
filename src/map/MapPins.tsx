@@ -19,7 +19,12 @@ import maplibregl from "maplibre-gl";
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { useAppStore } from "../app/store";
-import { buildPins, type PinIconKey, pinScaleForZoom } from "../search/pins";
+import {
+  buildPins,
+  type MapPin,
+  type PinIconKey,
+  pinScaleForZoom,
+} from "../search/pins";
 import { recordSearchHistory } from "../search/search";
 
 const PIN_ICONS: Record<PinIconKey, LucideIcon> = {
@@ -62,6 +67,100 @@ function applyPinScale(element: HTMLElement, scale: number): void {
   }
 }
 
+/** しずく型ピンの見た目（丸＋白い三角＋選択時の名前ラベル）。 */
+function PinGraphic({ pin }: { pin: MapPin }) {
+  const Icon = PIN_ICONS[pin.style.icon];
+  const size = pin.selected ? 56 : 44;
+  return (
+    <span className="relative flex flex-col items-center">
+      <span
+        data-testid="map-pin-graphic"
+        className="flex flex-col items-center"
+        style={{ transformOrigin: "50% 100%", willChange: "transform" }}
+      >
+        <span
+          className="flex items-center justify-center rounded-full border-[3px] border-white text-white"
+          style={{
+            width: size,
+            height: size,
+            backgroundColor: pin.style.color,
+          }}
+        >
+          <Icon size={pin.selected ? 28 : 21} strokeWidth={2.2} aria-hidden />
+        </span>
+        <span
+          aria-hidden
+          data-testid="map-pin-tip"
+          style={{
+            width: 0,
+            height: 0,
+            marginTop: -3,
+            borderLeft: `${pin.selected ? 9 : 7}px solid transparent`,
+            borderRight: `${pin.selected ? 9 : 7}px solid transparent`,
+            // 三角（しずくの先）は白。丸の白フチとつながる
+            borderTop: `${pin.selected ? 14 : 11}px solid #ffffff`,
+          }}
+        />
+      </span>
+      {pin.selected && (
+        <span
+          data-testid="map-pin-label"
+          className="absolute left-1/2 max-w-40 -translate-x-1/2 truncate rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-neutral-800 shadow"
+          style={{ top: "calc(100% + 2px)" }}
+        >
+          {pin.place.name}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** ピン1件分のボタン要素を作る（タップで場所詳細を開く）。 */
+function createPinElement(pin: MapPin): {
+  element: HTMLButtonElement;
+  unmount: () => void;
+} {
+  const size = pin.selected ? 56 : 44;
+  const element = document.createElement("button");
+  element.type = "button";
+  element.setAttribute(
+    "aria-label",
+    pin.selected
+      ? `${pin.place.name}のピン（選択中）`
+      : `${pin.place.name}のピン`,
+  );
+  element.setAttribute("aria-pressed", String(pin.selected));
+  element.className =
+    "rounded-full outline-none focus-visible:ring-4 focus-visible:ring-sky-400";
+  element.dataset.testid = pin.selected ? "map-pin-selected" : "map-pin";
+  // 等倍時のピン全高（丸＋三角−重なり）。ラベル位置計算用
+  element.dataset.pinHeight = String(size + (pin.selected ? 14 : 11) - 3);
+  element.style.cssText = [
+    "background:none",
+    "border:none",
+    "padding:0",
+    "cursor:pointer",
+    `z-index:${pin.selected ? 10 : 1}`,
+    "filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))",
+  ].join(";");
+  const root = createRoot(element);
+  root.render(<PinGraphic pin={pin} />);
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    // Markerのmousedown preventDefaultで検索欄がblurしないため明示的に閉じる
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    recordSearchHistory(pin.place);
+    useAppStore.getState().openPlace(pin.place);
+  });
+  return {
+    element,
+    // 同期unmountの競合を避けて遅延する
+    unmount: () => queueMicrotask(() => root.unmount()),
+  };
+}
+
 export function MapPins({ map }: { map: maplibregl.Map }) {
   const searchResults = useAppStore((s) => s.searchResults);
   const selectedPlace = useAppStore((s) => s.selectedPlace);
@@ -87,98 +186,14 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
   }, [map]);
 
   useEffect(() => {
-    const pins = buildPins(searchResults, selectedPlace);
     const markers: { marker: maplibregl.Marker; unmount: () => void }[] = [];
-    for (const pin of pins) {
-      const Icon = PIN_ICONS[pin.style.icon];
-      const size = pin.selected ? 56 : 44;
-      const element = document.createElement("button");
-      element.type = "button";
-      element.setAttribute(
-        "aria-label",
-        pin.selected
-          ? `${pin.place.name}のピン（選択中）`
-          : `${pin.place.name}のピン`,
-      );
-      element.setAttribute("aria-pressed", String(pin.selected));
-      element.className =
-        "rounded-full outline-none focus-visible:ring-4 focus-visible:ring-sky-400";
-      element.dataset.testid = pin.selected ? "map-pin-selected" : "map-pin";
-      // 等倍時のピン全高（丸＋三角−重なり）。ラベル位置計算用
-      element.dataset.pinHeight = String(size + (pin.selected ? 14 : 11) - 3);
-      element.style.cssText = [
-        "background:none",
-        "border:none",
-        "padding:0",
-        "cursor:pointer",
-        `z-index:${pin.selected ? 10 : 1}`,
-        "filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))",
-      ].join(";");
-      const root = createRoot(element);
-      root.render(
-        <span className="relative flex flex-col items-center">
-          <span
-            data-testid="map-pin-graphic"
-            className="flex flex-col items-center"
-            style={{ transformOrigin: "50% 100%", willChange: "transform" }}
-          >
-            <span
-              className="flex items-center justify-center rounded-full border-[3px] border-white text-white"
-              style={{
-                width: size,
-                height: size,
-                backgroundColor: pin.style.color,
-              }}
-            >
-              <Icon
-                size={pin.selected ? 28 : 21}
-                strokeWidth={2.2}
-                aria-hidden
-              />
-            </span>
-            <span
-              aria-hidden
-              data-testid="map-pin-tip"
-              style={{
-                width: 0,
-                height: 0,
-                marginTop: -3,
-                borderLeft: `${pin.selected ? 9 : 7}px solid transparent`,
-                borderRight: `${pin.selected ? 9 : 7}px solid transparent`,
-                // 三角（しずくの先）は白。丸の白フチとつながる
-                borderTop: `${pin.selected ? 14 : 11}px solid #ffffff`,
-              }}
-            />
-          </span>
-          {pin.selected && (
-            <span
-              data-testid="map-pin-label"
-              className="absolute left-1/2 max-w-40 -translate-x-1/2 truncate rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-neutral-800 shadow"
-              style={{ top: "calc(100% + 2px)" }}
-            >
-              {pin.place.name}
-            </span>
-          )}
-        </span>,
-      );
-      element.addEventListener("click", (event) => {
-        event.stopPropagation();
-        // Markerのmousedown preventDefaultで検索欄がblurしないため明示的に閉じる
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
-        }
-        recordSearchHistory(pin.place);
-        useAppStore.getState().openPlace(pin.place);
-      });
+    for (const pin of buildPins(searchResults, selectedPlace)) {
+      const { element, unmount } = createPinElement(pin);
       try {
         const marker = new maplibregl.Marker({ element, anchor: "bottom" })
           .setLngLat([pin.place.lng, pin.place.lat])
           .addTo(map);
-        markers.push({
-          marker,
-          // 同期unmountの競合を避けて遅延する
-          unmount: () => queueMicrotask(() => root.unmount()),
-        });
+        markers.push({ marker, unmount });
         elementsRef.current.push(element);
         // React描画後に現在ズームの倍率を当てる
         requestAnimationFrame(() =>
@@ -186,7 +201,7 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
         );
       } catch {
         // 壊れたピンは捨て、地図・アート・出典は止めない（部分障害隔離）
-        queueMicrotask(() => root.unmount());
+        unmount();
       }
     }
     return () => {

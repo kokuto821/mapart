@@ -51,12 +51,18 @@ export function SearchBar() {
     });
   };
 
-  const runSuggest = (q: string) => {
+  /** 進行中リクエストを止めて新しい検索を始める（再試行用に記録）。 */
+  const beginRequest = (retry: () => void): AbortController => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    lastActionRef.current = () => runSuggest(q);
+    lastActionRef.current = retry;
     setStatus({ kind: "loading" });
+    return controller;
+  };
+
+  const runSuggest = (q: string) => {
+    const controller = beginRequest(() => runSuggest(q));
     fetchSuggest(q, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
@@ -73,13 +79,9 @@ export function SearchBar() {
   const runSearch = (q: string, around: [number, number]) => {
     if (timerRef.current) clearTimeout(timerRef.current);
     suppressSuggestRef.current = q;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    lastActionRef.current = () => runSearch(q, around);
+    const controller = beginRequest(() => runSearch(q, around));
     // 新規検索では古いピンを消す
     useAppStore.getState().setSearchResults([]);
-    setStatus({ kind: "loading" });
     setOpen(true);
     fetchSearch(q, around, controller.signal)
       .then((places) => {
@@ -184,13 +186,11 @@ export function SearchBar() {
             suppressSuggestRef.current = null;
             setQuery(e.target.value);
             setOpen(true);
-            if (e.target.value.trim().length === 0) {
-              abortRef.current?.abort();
-              // 検索クリアでピンも選択も消す
-              useAppStore.getState().setSearchResults([]);
-              useAppStore.getState().setSelectedPlace(null);
-              setStatus({ kind: "idle" });
-            }
+            if (e.target.value.trim().length > 0) return;
+            // 検索クリアでピンも選択も消す
+            useAppStore.getState().setSearchResults([]);
+            useAppStore.getState().setSelectedPlace(null);
+            setStatus({ kind: "idle" });
           }}
           onFocus={() => {
             setHistory(loadSearchHistory());

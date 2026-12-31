@@ -6,6 +6,17 @@ import { ArtPanel } from "./ArtPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PlacePanel } from "./PlacePanel";
 
+const PANELS = {
+  layers: <LayersPanel />,
+  art: <ArtPanel />,
+  place: <PlacePanel />,
+  settings: (
+    <p className="text-neutral-500">
+      出典・About・保存データの削除はここに入ります。
+    </p>
+  ),
+} as const;
+
 const TITLES = {
   layers: "レイヤー",
   art: "アート",
@@ -88,17 +99,7 @@ export function Sheet() {
             {activeTab ? TITLES[activeTab] : ""}のパネル
           </Drawer.Description>
           <div className="overflow-y-auto px-4 pb-24 text-sm">
-            {activeTab === "layers" ? (
-              <LayersPanel />
-            ) : activeTab === "art" ? (
-              <ArtPanel />
-            ) : activeTab === "place" ? (
-              <PlacePanel />
-            ) : (
-              <p className="text-neutral-500">
-                出典・About・保存データの削除はここに入ります。
-              </p>
-            )}
+            {activeTab !== null && PANELS[activeTab]}
           </div>
         </Drawer.Content>
       </Drawer.Portal>
