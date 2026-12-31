@@ -89,13 +89,15 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
           </span>
           <span
             aria-hidden
+            data-testid="map-pin-tip"
             style={{
               width: 0,
               height: 0,
               marginTop: -3,
               borderLeft: `${pin.selected ? 9 : 7}px solid transparent`,
               borderRight: `${pin.selected ? 9 : 7}px solid transparent`,
-              borderTop: `${pin.selected ? 14 : 11}px solid ${pin.style.color}`,
+              // 三角（しずくの先）は白。丸の白フチとつながる
+              borderTop: `${pin.selected ? 14 : 11}px solid #ffffff`,
             }}
           />
           {pin.selected && (

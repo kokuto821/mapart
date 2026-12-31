@@ -86,6 +86,11 @@ test("検索したとき、かわいいピンが出て、タップで場所詳�
   await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=15.00");
   await page.getByLabel("場所を検索").fill("カフェ");
   await expect(page.getByTestId("map-pin")).toHaveCount(2);
+  // ピンの三角（しずくの先）は白
+  await expect(page.getByTestId("map-pin-tip").first()).toHaveCSS(
+    "border-top-color",
+    "rgb(255, 255, 255)",
+  );
   await page.getByTestId("map-pin").nth(1).click();
   await expect(
     page.getByRole("button", { name: /この場所でアートを作る/ }),
