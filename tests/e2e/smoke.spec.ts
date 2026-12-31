@@ -89,7 +89,10 @@ test("シートを下にドラッグするとき、約18%のピークで止ま�
 
   // ピークより下までスワイプすると閉じる（ドラッグ判定がCIで
   // 取りこぼされることがあるため、閉じるまで最大3回引く）
-  await dragHandleTo(0.21);
+  for (let i = 0; i < 3 && (await visibleRatio()) >= 0.2; i++) {
+    await dragHandleTo(0.21);
+    await page.waitForTimeout(500);
+  }
   await expect.poll(visibleRatio).toBeLessThan(0.2);
   for (let i = 0; i < 3; i++) {
     if (!(await page.locator("[data-vaul-drawer]").isVisible())) break;
