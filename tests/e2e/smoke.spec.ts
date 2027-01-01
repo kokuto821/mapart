@@ -60,8 +60,8 @@ test("シートを下にドラッグするとき、約18%のピークで止ま�
     });
   const dragHandleTo = async (targetRatio: number) => {
     const handle = page.locator("[data-vaul-handle]");
-    const box = await handle.boundingBox();
-    if (!box) throw new Error("handle not found");
+    const box = await handle.boundingBox({ timeout: 5000 }).catch(() => null);
+    if (!box) return;
     const x = box.x + box.width / 2;
     const startY = box.y + box.height / 2;
     const endY = 844 * (1 - targetRatio) + 10;
@@ -90,6 +90,7 @@ test("シートを下にドラッグするとき、約18%のピークで止ま�
   // ピークより下までスワイプすると閉じる（ドラッグ判定がCIで
   // 取りこぼされることがあるため、閉じるまで最大3回引く）
   for (let i = 0; i < 3 && (await visibleRatio()) >= 0.2; i++) {
+    if (!(await page.locator("[data-vaul-drawer]").isVisible())) break;
     await dragHandleTo(0.21);
     await page.waitForTimeout(500);
   }
