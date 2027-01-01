@@ -10,6 +10,7 @@ import { parseUrlState, serializeUrlState } from "../src/app/url";
 import { Attribution } from "../src/components/Attribution";
 import { Footer } from "../src/components/Footer";
 import { SearchBar } from "../src/components/SearchBar";
+import { attributionLines } from "../src/export/poster";
 import { openPoiHandlers } from "./mocks/openpoi";
 
 // AEL不変条件の verified_by アンカー。関数名は .ael/system.k と一致させる。
@@ -23,6 +24,17 @@ export function attributionAlwaysVisible() {
     expect(
       screen.getByText(/© OpenStreetMap contributors \/ OpenFreeMap/),
     ).toBeInTheDocument();
+  });
+
+  it("PNG書き出すとき、出典が画像へ焼き込まれる行として含まれる", () => {
+    for (const source of ["none", "satellite", "aerial"] as const) {
+      expect(attributionLines(source, "none").join(" ")).toContain(
+        "© OpenStreetMap contributors / OpenFreeMap",
+      );
+    }
+    expect(attributionLines("satellite", "none").join(" ")).toContain(
+      "EOxCloudless",
+    );
   });
 }
 

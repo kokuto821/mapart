@@ -17,7 +17,16 @@ import {
   PRESET_THEMES,
   type Theme,
 } from "../art/theme";
-import { TRANSFORMS } from "../photo/photo";
+import {
+  POSTER_PRESETS,
+  type PosterPresetId,
+  posterFilename,
+  presetSize,
+  zoomCorrection,
+} from "../export/poster";
+import { downloadBlob, exportPoster } from "../export/run";
+import { getMapInstance } from "../map/instance";
+import { effectivePhotoSource, TRANSFORMS } from "../photo/photo";
 
 function Swatches({ theme, testId }: { theme: Theme; testId?: string }) {
   return (
@@ -54,6 +63,11 @@ export function ArtPanel() {
     loadCustomThemes(),
   );
   const [message, setMessage] = useState<string | null>(null);
+  const [preset, setPreset] = useState<PosterPresetId>("square");
+  const [caption, setCaption] = useState(true);
+  const exporting = useAppStore((s) => s.exporting);
+  const setExporting = useAppStore((s) => s.setExporting);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const mutate = () => {
     const nextSeed = seed + 1;
@@ -98,6 +112,49 @@ export function ArtPanel() {
       await navigator.share({ title: "MapArt", url: shareUrl() });
     } catch {
       // 共有シートを閉じた場合などは黙る
+    }
+  };
+
+  const exportPng = async () => {
+    const map = getMapInstance();
+    if (!map) {
+      setExportError("地図がまだ表示されていません");
+      return;
+    }
+    const s = useAppStore.getState();
+    setExportError(null);
+    setMessage(null);
+    setExporting("準備しています…");
+    try {
+      const blob = await exportPoster(map, {
+        preset,
+        caption,
+        placeName: s.selectedPlace?.name ?? s.placeName,
+        center: s.center,
+        // 書き出しズームで航空/衛星の境界を跨ぐ場合も出典を実効ソースに合わせる
+        photoSource: effectivePhotoSource(
+          s.photo.source,
+          s.zoom +
+            zoomCorrection(
+              {
+                width: map.getContainer().clientWidth,
+                height: map.getContainer().clientHeight,
+              },
+              presetSize(preset),
+            ),
+        ).source,
+        transform: s.photo.transform,
+        onProgress: setExporting,
+      });
+      downloadBlob(
+        blob,
+        posterFilename(s.selectedPlace?.name ?? s.placeName, s.theme.name),
+      );
+      setMessage("PNGを保存しました");
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "書き出しに失敗しました");
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -329,14 +386,48 @@ export function ArtPanel() {
               共有する
             </button>
           )}
-          <button
-            type="button"
-            disabled
-            className="rounded-lg border border-neutral-200 px-4 py-2 text-sm text-neutral-400"
-          >
-            PNG保存（準備中）
-          </button>
         </div>
+        <fieldset className="mt-4 flex flex-wrap items-center gap-2">
+          <legend className="sr-only">ポスターサイズ</legend>
+          {POSTER_PRESETS.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={preset === p.id}
+              disabled={exporting !== null}
+              onClick={() => setPreset(p.id)}
+              className={
+                preset === p.id
+                  ? "rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
+                  : "rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600"
+              }
+            >
+              {p.label}
+            </button>
+          ))}
+          <label className="flex items-center gap-1 text-sm">
+            <input
+              type="checkbox"
+              disabled={exporting !== null}
+              checked={caption}
+              onChange={(e) => setCaption(e.target.checked)}
+            />
+            キャプション
+          </label>
+        </fieldset>
+        <button
+          type="button"
+          onClick={exportPng}
+          disabled={exporting !== null}
+          className="mt-3 rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          {exportError ? "PNG保存を再試行" : "PNG保存"}
+        </button>
+        {exportError && (
+          <p role="alert" className="mt-2 text-xs text-red-600">
+            {exportError}。もう一度お試しください。
+          </p>
+        )}
         {message && (
           <p role="status" className="mt-2 text-xs text-neutral-500">
             {message}

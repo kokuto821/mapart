@@ -5,16 +5,13 @@ import { useAppStore } from "../app/store";
 import { ArtPanel } from "./ArtPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PlacePanel } from "./PlacePanel";
+import { SettingsPanel } from "./SettingsPanel";
 
 const PANELS = {
   layers: <LayersPanel />,
   art: <ArtPanel />,
   place: <PlacePanel />,
-  settings: (
-    <p className="text-neutral-500">
-      出典・About・保存データの削除はここに入ります。
-    </p>
-  ),
+  settings: <SettingsPanel />,
 } as const;
 
 const TITLES = {

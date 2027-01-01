@@ -251,6 +251,7 @@ export function requestInitialGeolocation(): void {
 export function startUrlSync(): () => void {
   let last = "";
   return useAppStore.subscribe((s) => {
+    if (s.exporting !== null) return;
     const qs = serializeUrlState({
       mode: s.mode,
       center: s.center,

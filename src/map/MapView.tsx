@@ -8,6 +8,7 @@ import {
   type PhotoSource,
   type TransformId,
 } from "../photo/photo";
+import { setMapInstance } from "./instance";
 import { MapPins } from "./MapPins";
 
 const PHOTO_LAYER_ID = "photo";
@@ -91,6 +92,7 @@ function bindPhotoLayerSync(map: maplibregl.Map): Unsubscribe {
 
   map.on("style.load", syncPhotoLayer);
   const unsubscribe = useAppStore.subscribe((s, prev) => {
+    if (s.exporting !== null) return;
     if (s.photo === prev.photo && s.zoom === prev.zoom) return;
     if (map.isStyleLoaded()) syncPhotoLayer();
   });
@@ -106,6 +108,7 @@ function bindViewSync(
   setView: (center: [number, number], zoom: number) => void,
 ): void {
   const syncCenter = () => {
+    if (useAppStore.getState().exporting !== null) return;
     const c = map.getCenter();
     setView([c.lng, c.lat], map.getZoom());
   };
@@ -175,6 +178,7 @@ export function MapView() {
     // WebGL不可はコンストラクタ例外で捕捉する。
     map.on("error", () => {});
     setMapObj(map);
+    setMapInstance(map);
     // globe投影だと写真シェーダーがz12未満で空白になる（スパイクz11空白現象）。
     // 日本専用アート用途ではmercator固定でよい。
     map.on("style.load", () => map.setProjection({ type: "mercator" }));
@@ -188,6 +192,7 @@ export function MapView() {
     bindViewSync(map, setView);
     return () => {
       setMapObj(null);
+      setMapInstance(null);
       for (const unsubscribe of unsubscribes) unsubscribe();
       map.remove();
     };
@@ -195,14 +200,18 @@ export function MapView() {
 
   if (failed) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-[#f2efe9] px-6 text-center text-sm text-neutral-600">
-        地図を表示できませんでした。対応ブラウザで開き直してください。
+      <div
+        role="alert"
+        className="absolute inset-0 flex items-center justify-center bg-[#f2efe9] px-6 text-center text-sm text-neutral-600"
+      >
+        地図を表示できませんでした。WebGLが使える対応ブラウザ（最新のChrome /
+        Safari / Firefox等）で開き直してください。検索と設定はこのまま使えます。
       </div>
     );
   }
   // MapLibre が container に position:relative を付けるため、外側で全画面にする
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0 overflow-hidden">
       <div ref={containerRef} className="h-full w-full" />
       {mapObj && <MapPins map={mapObj} />}
     </div>

@@ -48,6 +48,9 @@ export interface AppState {
   searchResults: Place[];
   /** 共有URLの q（表示用場所名）。選択場所が無い間も保持する。 */
   placeName: string | null;
+  /** PNG書き出し中の進行表示。null以外はシート操作・ズーム同期を止める。 */
+  exporting: string | null;
+  setExporting: (exporting: string | null) => void;
   setPhotoSource: (source: PhotoSource) => void;
   setPhotoTransform: (transform: TransformId) => void;
   setPhotoStrength: (strength: number) => void;
@@ -91,6 +94,8 @@ export const useAppStore = create<AppState>((set) => ({
   selectedPlace: null,
   searchResults: [],
   placeName: null,
+  exporting: null,
+  setExporting: (exporting) => set({ exporting }),
   setPhotoSource: (source) => set((s) => ({ photo: { ...s.photo, source } })),
   setPhotoTransform: (transform) =>
     set((s) => ({ photo: { ...s.photo, transform } })),
@@ -130,7 +135,11 @@ export const useAppStore = create<AppState>((set) => ({
       };
     }),
   toggleActiveTab: (tab) =>
-    set((s) => ({ activeTab: s.activeTab === tab ? null : tab })),
+    set((s) =>
+      s.exporting !== null
+        ? s
+        : { activeTab: s.activeTab === tab ? null : tab },
+    ),
   openPlace: (place) =>
     set({
       selectedPlace: place,

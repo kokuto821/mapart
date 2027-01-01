@@ -1,6 +1,8 @@
 import { Attribution } from "../components/Attribution";
+import { ExportOverlay } from "../components/ExportOverlay";
 import { Footer } from "../components/Footer";
 import { PhotoBadge } from "../components/PhotoBadge";
+import { PwaStatus } from "../components/PwaStatus";
 import { SearchBar } from "../components/SearchBar";
 import { Sheet } from "../components/Sheet";
 import { MapControls } from "../map/MapControls";
@@ -12,10 +14,12 @@ export default function App() {
       <MapView />
       <MapControls />
       <SearchBar />
+      <PwaStatus />
       <PhotoBadge />
       <Attribution />
       <Footer />
       <Sheet />
+      <ExportOverlay />
     </main>
   );
 }
