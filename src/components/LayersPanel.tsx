@@ -54,10 +54,10 @@ function Chip({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={`flex shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
+      className={`flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full border px-3 text-xs leading-none font-semibold transition-colors ${
         checked
-          ? "bg-sky-600 text-white"
-          : "border border-neutral-300 text-neutral-600"
+          ? "border-transparent bg-sky-600 text-white"
+          : "border-neutral-300 text-neutral-600"
       }`}
     >
       <Icon className="size-4" aria-hidden />
@@ -97,10 +97,10 @@ export function LayersPanel() {
               aria-label={label}
               aria-pressed={photoSource === id}
               onClick={() => setPhotoSource(id)}
-              className={`flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-2xl px-3 py-3 transition-colors ${
+              className={`flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-2xl border px-3 py-3 transition-colors ${
                 photoSource === id
-                  ? "bg-sky-600 text-white"
-                  : "border border-neutral-300 text-neutral-600"
+                  ? "border-transparent bg-sky-600 text-white"
+                  : "border-neutral-300 text-neutral-600"
               }`}
             >
               <Icon className="size-7" aria-hidden />

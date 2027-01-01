@@ -43,6 +43,19 @@ test("シートを開くとき、最前面に出てフッターと出典iアイ�
   await expect(page.getByText(/出典・About/)).toBeVisible();
 });
 
+test("重ねる要素チップを切り替えるとき、高さが変わらない", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "レイヤー" }).click();
+  await expect(page.getByRole("heading", { name: "重ねる要素" })).toBeVisible();
+  const chip = page.getByRole("switch", { name: "境界線" });
+  const before = await chip.boundingBox();
+  await chip.click();
+  const after = await chip.boundingBox();
+  expect(before).not.toBeNull();
+  expect(after?.height).toBe(before?.height);
+  expect(after?.width).toBe(before?.width);
+});
+
 test("シートを下にドラッグするとき、約18%のピークで止まり、さらに下で閉じる", async ({
   page,
 }) => {
