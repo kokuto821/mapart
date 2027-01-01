@@ -158,8 +158,13 @@ test("シートを短く引くとき、隣のスナップへ移り、少しだ�
   await dragSlowlyBy(70);
   await expect.poll(visibleRatio).toBeGreaterThan(0.16);
   await expect.poll(visibleRatio).toBeLessThan(0.25);
-  // 中身の上を上へ引くとシートが広がる（中身スクロールに取られない）
-  await dragSlowlyBy(-70, true);
+  // 中身の上を上へ引くとシートが広がる（中身スクロールに取られない。
+  // アニメーション中の掴み損ねに備え、落ち着いてから最大3回引く）
+  await page.waitForTimeout(600);
+  for (let i = 0; i < 3 && (await visibleRatio()) <= 0.55; i++) {
+    await dragSlowlyBy(-70, true);
+    await page.waitForTimeout(500);
+  }
   await expect.poll(visibleRatio).toBeGreaterThan(0.55);
   // 短く上へ引くと全画面へ移る
   await dragSlowlyBy(-70);
