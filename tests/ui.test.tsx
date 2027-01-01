@@ -351,6 +351,10 @@ describe("設定カルーセル［正常系］", () => {
     }
     expect(screen.getByText(/アカウントなし/)).toBeInTheDocument();
     expect(screen.queryByText(/EOxCloudless/)).not.toBeInTheDocument();
+    // カードはアイコン＋タイトルだけ（小見出しなし）
+    for (const sub of ["端末内だけ", "削除できる", "データの出典"]) {
+      expect(screen.queryByText(sub)).not.toBeInTheDocument();
+    }
   });
 
   it("出典カードをタップするとき、出典全文が見える", () => {

@@ -20,19 +20,9 @@ export function deleteSavedData(): number {
 }
 
 const CARDS = [
-  {
-    id: "privacy",
-    label: "プライバシー",
-    summary: "端末内だけ",
-    Icon: ShieldCheck,
-  },
-  { id: "data", label: "保存データ", summary: "削除できる", Icon: Trash2 },
-  {
-    id: "about",
-    label: "出典・About",
-    summary: "データの出典",
-    Icon: BookOpen,
-  },
+  { id: "privacy", label: "プライバシー", Icon: ShieldCheck },
+  { id: "data", label: "保存データ", Icon: Trash2 },
+  { id: "about", label: "出典・About", Icon: BookOpen },
 ] as const;
 
 type CardId = (typeof CARDS)[number]["id"];
@@ -52,7 +42,7 @@ export function SettingsPanel() {
   return (
     <div className="text-neutral-700">
       <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 py-1">
-        {CARDS.map(({ id, label, summary, Icon }) => (
+        {CARDS.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -67,25 +57,24 @@ export function SettingsPanel() {
           >
             <Icon className="size-7" aria-hidden />
             <span className="text-xs font-semibold">{label}</span>
-            <span
-              className={`text-[10px] ${active === id ? "text-white" : "text-neutral-600"}`}
-            >
-              {summary}
-            </span>
           </button>
         ))}
       </div>
 
       <div className="mt-4">
         {active === "privacy" && (
-          <p className="text-sm leading-relaxed">
-            MapArtはアカウントなしで動き、独自サーバーを持ちません。現在地・検索履歴・カスタムテーマはこの端末内にだけ保存され、外部へ送られるのは地図タイル（OpenFreeMap）、衛星写真（EOX）、航空写真（国土地理院）、場所検索（OpenPOI
-            API）への表示に必要なリクエストだけです。解析ツールやエラー送信はありません。
-          </p>
+          <div className="space-y-4 text-sm leading-relaxed">
+            <p>MapArtはアカウントなしで動き、独自サーバーを持ちません。</p>
+            <p>
+              現在地・検索履歴・カスタムテーマはこの端末内にだけ保存され、外部へ送られるのは地図タイル（OpenFreeMap）、衛星写真（EOX）、航空写真（国土地理院）、場所検索（OpenPOI
+              API）への表示に必要なリクエストだけです。
+            </p>
+            <p>解析ツールやエラー送信はありません。</p>
+          </div>
         )}
         {active === "data" && (
-          <div>
-            <p className="text-sm">
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed">
               前回の表示位置、テーマ、検索履歴などの端末内保存を削除します。
             </p>
             <button
@@ -114,24 +103,24 @@ export function SettingsPanel() {
                 setConfirming(false);
                 setMessage(`保存データを削除しました（${n}件）`);
               }}
-              className="mt-3 rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600"
+              className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-600"
             >
               {confirming ? "本当に削除する" : "保存データを削除"}
             </button>
             {message && (
-              <p role="status" className="mt-2 text-xs text-neutral-500">
+              <p role="status" className="text-xs text-neutral-500">
                 {message}
               </p>
             )}
           </div>
         )}
         {active === "about" && (
-          <div>
+          <div className="space-y-4">
             <p className="flex items-center gap-2 text-sm font-semibold">
               <Palette className="size-5 shrink-0 text-sky-600" aria-hidden />
               MapArt — 地図をアートにする、日本専用の地図アートアプリです。
             </p>
-            <ul className="mt-3 space-y-1 text-xs leading-relaxed text-neutral-600">
+            <ul className="space-y-2 text-xs leading-relaxed text-neutral-600">
               {SOURCES.map((s) => (
                 <li key={s}>{s}</li>
               ))}
