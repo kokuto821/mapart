@@ -1,48 +1,81 @@
+import {
+  Building2,
+  Camera,
+  Droplets,
+  LandPlot,
+  Palette,
+  Route,
+  Satellite,
+  TrainFront,
+  TreePine,
+  Type,
+} from "lucide-react";
 import { useAppStore } from "../app/store";
-import { CATEGORIES, CATEGORY_LABELS } from "../art/theme";
+import { CATEGORIES, CATEGORY_LABELS, type Category } from "../art/theme";
 import type { PhotoSource } from "../photo/photo";
 
-const BASES: { id: PhotoSource; label: string }[] = [
-  { id: "none", label: "配色ベクター" },
-  { id: "satellite", label: "衛星" },
-  { id: "aerial", label: "航空写真" },
-];
+const BASES = [
+  { id: "none", label: "配色ベクター", Icon: Palette },
+  { id: "satellite", label: "衛星", Icon: Satellite },
+  { id: "aerial", label: "航空写真", Icon: Camera },
+] as const satisfies readonly {
+  id: PhotoSource;
+  label: string;
+  Icon: unknown;
+}[];
 
-function Toggle({
+const CATEGORY_ICONS: Record<Category, typeof Droplets> = {
+  background: LandPlot,
+  water: Droplets,
+  green: TreePine,
+  road: Route,
+  building: Building2,
+  rail: TrainFront,
+  label: Type,
+};
+
+function Chip({
   label,
   checked,
+  color,
+  Icon,
   onToggle,
 }: {
   label: string;
   checked: boolean;
+  color?: string;
+  Icon: typeof Droplets;
   onToggle: () => void;
 }) {
   return (
-    <li className="flex items-center justify-between py-2">
-      <span className="text-sm">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        onClick={onToggle}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-sky-600" : "bg-neutral-300"
-        }`}
-      >
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onToggle}
+      className={`flex shrink-0 snap-start items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
+        checked
+          ? "bg-sky-600 text-white"
+          : "border border-neutral-300 text-neutral-600"
+      }`}
+    >
+      <Icon className="size-4" aria-hidden />
+      {color && (
         <span
-          className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
-            checked ? "left-[22px]" : "left-0.5"
-          }`}
+          className="size-3 rounded-full border border-black/10"
+          style={{ backgroundColor: color }}
+          aria-hidden
         />
-      </button>
-    </li>
+      )}
+      {label}
+    </button>
   );
 }
 
 /**
- * レイヤーシート中身: ベース切替（配色ベクター/衛星/航空写真）と
- * 重ねる要素のオンオフ（テーマの表示状態＋境界線と連動）。
+ * レイヤーシート中身: ベース切替（アイコンカード）と
+ * 重ねる要素のオンオフ（アイコンチップ、テーマ表示状態＋境界線と連動）。
  */
 export function LayersPanel() {
   const theme = useAppStore((s) => s.theme);
@@ -55,45 +88,47 @@ export function LayersPanel() {
   return (
     <div className="text-neutral-700">
       <section>
-        <h2 className="text-sm font-semibold text-neutral-700">ベース</h2>
-        <p className="mt-1 text-xs text-neutral-500">
-          ベース切替（配色ベクター／衛星／航空写真）
-        </p>
-        <div className="mt-2 flex gap-2">
-          {BASES.map((base) => (
+        <h2 className="text-sm font-semibold">ベース</h2>
+        <div className="-mx-1 mt-2 flex snap-x gap-2 overflow-x-auto px-1 py-1">
+          {BASES.map(({ id, label, Icon }) => (
             <button
-              key={base.id}
+              key={id}
               type="button"
-              aria-pressed={photoSource === base.id}
-              onClick={() => setPhotoSource(base.id)}
-              className={
-                photoSource === base.id
-                  ? "rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white"
-                  : "rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-600"
-              }
+              aria-label={label}
+              aria-pressed={photoSource === id}
+              onClick={() => setPhotoSource(id)}
+              className={`flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-2xl px-3 py-3 transition-colors ${
+                photoSource === id
+                  ? "bg-sky-600 text-white"
+                  : "border border-neutral-300 text-neutral-600"
+              }`}
             >
-              {base.label}
+              <Icon className="size-7" aria-hidden />
+              <span className="text-xs font-semibold">{label}</span>
             </button>
           ))}
         </div>
       </section>
-      <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-700">重ねる要素</h2>
-        <ul className="mt-1 divide-y divide-neutral-100">
+      <section className="mt-5">
+        <h2 className="text-sm font-semibold">重ねる要素</h2>
+        <div className="mt-2 flex flex-wrap gap-2">
           {CATEGORIES.map((cat) => (
-            <Toggle
+            <Chip
               key={cat}
               label={CATEGORY_LABELS[cat]}
+              Icon={CATEGORY_ICONS[cat]}
+              color={theme.colors[cat]}
               checked={theme.visible[cat]}
               onToggle={() => toggleCategoryVisible(cat)}
             />
           ))}
-          <Toggle
+          <Chip
             label="境界線"
+            Icon={LandPlot}
             checked={boundaryVisible}
             onToggle={() => setBoundaryVisible(!boundaryVisible)}
           />
-        </ul>
+        </div>
       </section>
     </div>
   );

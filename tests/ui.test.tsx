@@ -55,7 +55,7 @@ describe("フッター・シート［正常系］", () => {
     fireEvent.click(screen.getByRole("button", { name: "レイヤー" }));
     expect(useAppStore.getState().activeTab).toBe("layers");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText(/ベース切替/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "ベース" })).toBeInTheDocument();
     expect(screen.getByText(/重ねる要素/)).toBeInTheDocument();
   });
 
@@ -339,5 +339,59 @@ describe("UI調整［正常系］", () => {
     const wrapper = container.firstElementChild as HTMLElement;
     expect(wrapper.className).toContain("top-");
     expect(wrapper.className).not.toContain("bottom-");
+  });
+});
+
+describe("設定カルーセル［正常系］", () => {
+  it("設定を開くとき、アイコンカードが並び詳細は1つだけ見える", () => {
+    useAppStore.setState({ activeTab: "settings" });
+    render(<Sheet />);
+    for (const name of ["プライバシー", "保存データ", "出典・About"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    expect(screen.getByText(/アカウントなし/)).toBeInTheDocument();
+    expect(screen.queryByText(/EOxCloudless/)).not.toBeInTheDocument();
+  });
+
+  it("出典カードをタップするとき、出典全文が見える", () => {
+    useAppStore.setState({ activeTab: "settings" });
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("button", { name: "出典・About" }));
+    expect(screen.getByText(/EOxCloudless/)).toBeInTheDocument();
+    expect(screen.getByText(/Awesome Spectral Indices/)).toBeInTheDocument();
+  });
+
+  it("保存データカードで削除するとき、2段階確認で消える", () => {
+    localStorage.setItem("mapart:test", "1");
+    useAppStore.setState({ activeTab: "settings" });
+    render(<Sheet />);
+    fireEvent.click(screen.getByRole("button", { name: "保存データ" }));
+    fireEvent.click(screen.getByRole("button", { name: "保存データを削除" }));
+    expect(localStorage.getItem("mapart:test")).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "本当に削除する" }));
+    expect(localStorage.getItem("mapart:test")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(/削除しました/);
+  });
+});
+
+describe("レイヤーアイコン［正常系］", () => {
+  it("レイヤーを開くとき、ベース3種と重ねる要素チップが見える", () => {
+    useAppStore.setState({ activeTab: "layers" });
+    render(<Sheet />);
+    for (const name of ["配色ベクター", "衛星", "航空写真"]) {
+      expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    }
+    for (const name of [
+      "背景・陸地",
+      "水",
+      "緑",
+      "道路",
+      "建物",
+      "鉄道",
+      "文字",
+      "境界線",
+    ]) {
+      expect(screen.getByRole("switch", { name })).toBeInTheDocument();
+    }
   });
 });
