@@ -262,7 +262,7 @@ export function ArtPanel() {
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex justify-center">
+        <div className="mt-3 flex justify-center" data-vaul-no-drag>
           <HexColorPicker
             color={theme.colors[editing]}
             onChange={(color) => updateThemeColor(editing, color)}
@@ -351,6 +351,7 @@ export function ArtPanel() {
               変換の強さ
               <input
                 type="range"
+                data-vaul-no-drag
                 aria-label="変換の強さ"
                 min={0}
                 max={1}

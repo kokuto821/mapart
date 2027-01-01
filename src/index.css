@@ -15,3 +15,9 @@ body,
     outline-offset: 2px;
   }
 }
+
+/* vaulのスナップ遷移は既定0.5s固定で小さい移動でも間延びするため短くする。
+   ドラッグ中はvaulがinlineでtransition:noneにするので追従には影響しない */
+[data-vaul-drawer] {
+  transition-duration: 0.38s !important;
+}

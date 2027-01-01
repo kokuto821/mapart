@@ -115,3 +115,53 @@ test("シートを下にドラッグするとき、約18%のピークで止ま�
   }
   await expect(page.locator("[data-vaul-drawer]")).toBeHidden();
 });
+
+test("シートを短く引くとき、隣のスナップへ移り、少しだけでは戻る", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "レイヤー" }).click();
+  await expect(page.getByRole("heading", { name: "ベース" })).toBeVisible();
+
+  const visibleRatio = () =>
+    page.evaluate(() => {
+      const sheet = document.querySelector("[data-vaul-drawer]");
+      if (!sheet) return 0;
+      const rect = sheet.getBoundingClientRect();
+      return (window.innerHeight - Math.max(rect.top, 0)) / window.innerHeight;
+    });
+  // ゆっくり引く（速度ではなく距離で判定させる）
+  const dragSlowlyBy = async (dy: number, fromContent = false) => {
+    const handle = page.locator("[data-vaul-handle]");
+    const box = await handle.boundingBox();
+    if (!box) throw new Error("handle not found");
+    const x = box.x + box.width / 2;
+    const startY = fromContent ? box.y + 90 : box.y + box.height / 2;
+    await page.mouse.move(x, startY);
+    await page.mouse.down();
+    const steps = 14;
+    for (let i = 1; i <= steps; i++) {
+      await page.mouse.move(x, startY + (dy * i) / steps);
+      await page.waitForTimeout(30);
+    }
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+  };
+
+  await expect.poll(visibleRatio).toBeGreaterThan(0.55);
+  // 少しだけ（20px）では60%に戻る
+  await dragSlowlyBy(20);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.55);
+  await expect.poll(visibleRatio).toBeLessThan(0.65);
+  // 短く（70px）下へ引くとピークへ移る（中点の約165pxまで引かなくてよい）
+  await dragSlowlyBy(70);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.16);
+  await expect.poll(visibleRatio).toBeLessThan(0.25);
+  // 中身の上を上へ引くとシートが広がる（中身スクロールに取られない）
+  await dragSlowlyBy(-70, true);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.55);
+  // 短く上へ引くと全画面へ移る
+  await dragSlowlyBy(-70);
+  await expect.poll(visibleRatio).toBeGreaterThan(0.9);
+});
