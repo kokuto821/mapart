@@ -23,7 +23,7 @@ export interface VocabularyPlace {
 
 export interface SearchResult {
   places: Place[];
-  /** API上限まで返ってきて、まだ候補があるかもしれないとき true */
+  /** 上限まで返ってきて、まだ候補があるかもしれないとき true */
   capped: boolean;
 }
 
@@ -55,8 +55,8 @@ export class SearchError extends Error {
 
 const OPENPOI_BASE_URL = "https://api.openpoiapi.com";
 const SUGGEST_LIMIT = 8;
-/** OpenPOI /v1/search の上限。キーワード検索では候補を全部出すため上限まで取る。 */
-export const SEARCH_RESULT_LIMIT = 200;
+/** キーワード検索の表示上限（OpenPOI /v1/search 自体は200件まで）。多すぎないよう100件。 */
+export const SEARCH_RESULT_LIMIT = 100;
 const SEARCH_HISTORY_KEY = "mapart:search-history";
 const MAX_SEARCH_HISTORY = 20;
 const EARTH_RADIUS_METERS = 6_371_000;

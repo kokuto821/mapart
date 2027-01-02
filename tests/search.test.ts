@@ -248,7 +248,7 @@ describe("スポット検索［正常系］", () => {
     const { places } = await fetchSearch("ラーメン", TOKYO_CENTER);
 
     expect(capturedUrls[0]?.searchParams.get("q")).toBe("ラーメン");
-    expect(capturedUrls[0]?.searchParams.get("limit")).toBe("200");
+    expect(capturedUrls[0]?.searchParams.get("limit")).toBe("100");
     expect(capturedUrls[0]?.searchParams.get("center")).toBe(
       "139.7528,35.6852",
     );
@@ -273,15 +273,15 @@ describe("スポット検索［正常系］", () => {
     });
   });
 
-  it("候補が多いとき、API上限の200件すべてが距離昇順で返る", async () => {
+  it("候補が多いとき、上限の100件すべてが距離昇順で返る", async () => {
     server.use(
       http.get(OPENPOI_SEARCH_URL, () =>
         HttpResponse.json({
-          count: 200,
+          count: 100,
           scope: "view",
-          results: Array.from({ length: 200 }, (_, i) => ({
+          results: Array.from({ length: 100 }, (_, i) => ({
             name: `候補${i}`,
-            lat: 35.6852 + (200 - i) * 0.001,
+            lat: 35.6852 + (100 - i) * 0.001,
             lng: 139.7528,
             licenses: ["CC BY 4.0"],
             attributions: ["テスト出典"],
@@ -291,9 +291,9 @@ describe("スポット検索［正常系］", () => {
     );
     const { places, capped } = await fetchSearch("カフェ", TOKYO_CENTER);
     expect(capped).toBe(true);
-    expect(places).toHaveLength(200);
-    expect(places[0]?.name).toBe("候補199");
-    expect(places[199]?.name).toBe("候補0");
+    expect(places).toHaveLength(100);
+    expect(places[0]?.name).toBe("候補99");
+    expect(places[99]?.name).toBe("候補0");
   });
 
   it("0件クエリを渡すとき、空配列になる", async () => {

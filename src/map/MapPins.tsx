@@ -217,7 +217,7 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
   const entriesRef = useRef(new Map<string, PinEntry>());
 
   // ピンはキーで差分同期する。選択が変わっても全ピンを作り直さない
-  // （キーワード検索で最大200件出るため）。
+  // （キーワード検索で最大100件出るため）。
   useEffect(() => {
     const entries = entriesRef.current;
     const pins = buildPins(searchResults, selectedPlace);

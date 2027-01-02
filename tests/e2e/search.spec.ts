@@ -183,12 +183,15 @@ test("候補から選ばずキーワード検索するとき、全候補がリ�
       }),
     });
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=15.00");
   const input = page.getByLabel("場所を検索");
+  // スマホキーボードの改行キーが「検索」キーになる
+  await expect(input).toHaveAttribute("enterkeyhint", "search");
   await input.fill("カフェ");
   await input.press("Enter");
   await expect(page.getByText("60件", { exact: true })).toBeVisible();
-  expect(new URL(searchUrl).searchParams.get("limit")).toBe("200");
+  expect(new URL(searchUrl).searchParams.get("limit")).toBe("100");
   await expect(
     page.locator("search").getByRole("button", { name: /カフェ59/ }),
   ).toHaveCount(1);

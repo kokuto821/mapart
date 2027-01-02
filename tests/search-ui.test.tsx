@@ -80,12 +80,31 @@ describe("検索UI［正常系］", () => {
     expect(useAppStore.getState().searchResults).toHaveLength(3);
   });
 
-  it("候補がAPI上限に達するとき、上限まで表示していることが分かる", async () => {
+  it("スマホキーボードで検索するとき、検索キー表示になりIME変換中のEnterでは検索しない", async () => {
+    render(<SearchBar />);
+    const input = screen.getByLabelText("場所を検索");
+    expect(input).toHaveAttribute("enterkeyhint", "search");
+    expect(input).toHaveAttribute("type", "search");
+    fireEvent.change(input, { target: { value: "ラーメン" } });
+    // IME変換確定のEnterはフォーム送信にしない
+    expect(fireEvent.keyDown(input, { key: "Enter", isComposing: true })).toBe(
+      false,
+    );
+    expect(screen.queryByText("3件")).not.toBeInTheDocument();
+    // 変換中でないEnter（スマホの検索キー）は送信を通す
+    expect(fireEvent.keyDown(input, { key: "Enter", isComposing: false })).toBe(
+      true,
+    );
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText("3件")).toBeInTheDocument();
+  });
+
+  it("候補が上限に達するとき、上限まで表示していることが分かる", async () => {
     server.use(
       http.get(OPENPOI_SEARCH_URL, () =>
         HttpResponse.json({
-          count: 200,
-          results: Array.from({ length: 200 }, (_, i) => ({
+          count: 100,
+          results: Array.from({ length: 100 }, (_, i) => ({
             name: `候補${i}`,
             address: "東京都",
             category: "cafe",
@@ -102,9 +121,9 @@ describe("検索UI［正常系］", () => {
     fireEvent.change(input, { target: { value: "カフェ" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(
-      await screen.findByText("200件（上限200件まで表示）"),
+      await screen.findByText("100件（上限100件まで表示）"),
     ).toBeInTheDocument();
-    expect(screen.getByText("候補199")).toBeInTheDocument();
+    expect(screen.getByText("候補99")).toBeInTheDocument();
   });
 
   it("この場所でアートを作るとき、中心と選択場所を保ってアートシートが開く", async () => {

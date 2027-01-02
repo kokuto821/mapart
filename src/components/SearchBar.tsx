@@ -25,9 +25,10 @@ type SearchStatus =
 
 /**
  * 上部固定の検索バー（OpenPOI）。
- * 入力中は /v1/suggest（250msデバウンス、進行中はabort）、Enterは
- * 地図中心まわりの /v1/search。失敗はこの欄内の再試行つきエラーに
- * 閉じ込め、地図とアートは止めない（partial_failure_isolation）。
+ * 入力中は /v1/suggest（250msデバウンス、進行中はabort）、Enter／
+ * スマホキーボードの検索キー（enterKeyHint="search"）はform送信で
+ * 地図中心まわりの /v1/search。IME変換確定のEnterでは検索しない。
+ * 失敗はこの欄内の再試行つきエラーに閉じ込め、地図とアートは止めない（partial_failure_isolation）。
  */
 export function SearchBar() {
   const [query, setQuery] = useState("");
@@ -38,6 +39,7 @@ export function SearchBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressSuggestRef = useRef<string | null>(null);
   const lastActionRef = useRef<(() => void) | null>(null);
+  const composingRef = useRef(false);
   const center = useAppStore((s) => s.center);
 
   const fail = (error: unknown, controller: AbortController) => {
@@ -185,9 +187,17 @@ export function SearchBar() {
           if (q) runSearch(q, useAppStore.getState().center);
         }}
       >
-        <Search className="size-5 shrink-0 text-neutral-500" aria-hidden />
+        <button
+          type="submit"
+          aria-label="検索する"
+          className="shrink-0 rounded-full p-0.5 text-neutral-500"
+        >
+          <Search className="size-5" aria-hidden />
+        </button>
         <input
           type="search"
+          enterKeyHint="search"
+          autoComplete="off"
           value={query}
           placeholder="場所を検索"
           aria-label="場所を検索"
@@ -206,6 +216,22 @@ export function SearchBar() {
           onFocus={() => {
             setHistory(loadSearchHistory());
             setOpen(true);
+          }}
+          onCompositionStart={() => {
+            composingRef.current = true;
+          }}
+          onCompositionEnd={() => {
+            composingRef.current = false;
+          }}
+          onKeyDown={(e) => {
+            // IME変換確定のEnterで検索が走らないようにする。
+            // 変換中でないEnter／スマホの検索キーはform送信に任せる。
+            if (
+              e.key === "Enter" &&
+              (e.nativeEvent.isComposing || composingRef.current)
+            ) {
+              e.preventDefault();
+            }
           }}
         />
       </form>
