@@ -26,8 +26,10 @@ type SearchStatus =
 /**
  * 上部固定の検索バー（OpenPOI）。
  * 入力中は /v1/suggest（250msデバウンス、進行中はabort）、Enter／
- * スマホキーボードの検索キー（enterKeyHint="search"）はform送信で
- * 地図中心まわりの /v1/search。IME変換確定のEnterでは検索しない。
+ * スマホキーボードの検索キー（enterKeyHint="search"）と検索アイコンは
+ * どちらもform送信の共通ハンドラで地図中心まわりの /v1/search。
+ * 変換中EnterをpreventDefaultで握りつぶすとAndroidの検索キーの送信自体が
+ * 消えて「検索中…」で止まるため、変換確定で送信するかはIME側に任せる。
  * 失敗はこの欄内の再試行つきエラーに閉じ込め、地図とアートは止めない（partial_failure_isolation）。
  */
 export function SearchBar() {
@@ -39,7 +41,10 @@ export function SearchBar() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressSuggestRef = useRef<string | null>(null);
   const lastActionRef = useRef<(() => void) | null>(null);
-  const composingRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const searchRef = useRef<HTMLElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const submittedAtRef = useRef(0);
   const center = useAppStore((s) => s.center);
 
   const fail = (error: unknown, controller: AbortController) => {
@@ -112,6 +117,43 @@ export function SearchBar() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // 結果パネルは外側タップで閉じる。送信後は入力欄からフォーカスが
+  // 外れているため、onBlurだけでは閉じられない（地図・ピン等）。
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!searchRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  /**
+   * キーワード検索の共通ハンドラ。検索アイコン（type="submit"）も
+   * スマホキーボードの検索キーもform送信でここに来る。
+   * アイコンタップ時はフォーカスが移ってキーボードが閉じるので、
+   * キーボード送信でも入力欄からフォーカスを外して同じ挙動にする
+   * （結果パネルは閉じない）。blurでIME確定が走っても、その後に
+   * 検索を始めるので開始した検索がabortされることはない。
+   */
+  const submitSearch = () => {
+    if (document.activeElement === inputRef.current) {
+      inputRef.current?.blur();
+    }
+    // blurでIME確定が走った場合は確定後の文字列（DOM値）で検索する
+    const q = (inputRef.current?.value ?? query).trim();
+    if (!q) return;
+    submittedAtRef.current = Date.now();
+    runSearch(q, useAppStore.getState().center);
+    // キーボードを閉じたまま結果パネルへフォーカスを移す
+    // （外側タップでのblur閉じとTab順を保つ）。再タップで入力に戻っていたら奪わない。
+    requestAnimationFrame(() => {
+      if (document.activeElement !== inputRef.current) {
+        panelRef.current?.focus({ preventScroll: true });
+      }
+    });
+  };
+
   const selectPlace = (place: Place) => {
     abortRef.current?.abort();
     setHistory(recordSearchHistory(place));
@@ -174,6 +216,7 @@ export function SearchBar() {
 
   return (
     <search
+      ref={searchRef}
       className="absolute inset-x-3 top-3 z-[60] mx-auto block max-w-xl"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
@@ -183,8 +226,7 @@ export function SearchBar() {
         className="flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 shadow-md backdrop-blur focus-within:ring-2 focus-within:ring-sky-500"
         onSubmit={(e) => {
           e.preventDefault();
-          const q = query.trim();
-          if (q) runSearch(q, useAppStore.getState().center);
+          submitSearch();
         }}
       >
         <button
@@ -195,6 +237,7 @@ export function SearchBar() {
           <Search className="size-5" aria-hidden />
         </button>
         <input
+          ref={inputRef}
           type="search"
           enterKeyHint="search"
           autoComplete="off"
@@ -203,6 +246,23 @@ export function SearchBar() {
           aria-label="場所を検索"
           className="w-full bg-transparent text-base outline-none placeholder:text-neutral-400"
           onChange={(e) => {
+            // IME確定で同じ文字列が届いても、進行中の検索を止めない
+            // （止めると再検索も走らず「検索中…」のままになる）。
+            if (e.target.value === query) return;
+            // 送信直後にIME確定が遅れて届いて文字列が変わった場合は、
+            // 検索をabortしてサジェストに落とさず、確定後の文字列で検索し直す。
+            // 入力欄にフォーカスがある通常の打ち直しは対象外。
+            if (
+              Date.now() - submittedAtRef.current < 1000 &&
+              document.activeElement !== inputRef.current
+            ) {
+              const committed = e.target.value.trim();
+              if (!committed) return;
+              setQuery(e.target.value);
+              submittedAtRef.current = Date.now();
+              runSearch(committed, useAppStore.getState().center);
+              return;
+            }
             abortRef.current?.abort();
             suppressSuggestRef.current = null;
             setQuery(e.target.value);
@@ -217,26 +277,11 @@ export function SearchBar() {
             setHistory(loadSearchHistory());
             setOpen(true);
           }}
-          onCompositionStart={() => {
-            composingRef.current = true;
-          }}
-          onCompositionEnd={() => {
-            composingRef.current = false;
-          }}
-          onKeyDown={(e) => {
-            // IME変換確定のEnterで検索が走らないようにする。
-            // 変換中でないEnter／スマホの検索キーはform送信に任せる。
-            if (
-              e.key === "Enter" &&
-              (e.nativeEvent.isComposing || composingRef.current)
-            ) {
-              e.preventDefault();
-            }
-          }}
         />
       </form>
       {showPanel && (
         <div
+          ref={panelRef}
           tabIndex={-1}
           className="mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white/95 shadow-lg backdrop-blur outline-none"
         >

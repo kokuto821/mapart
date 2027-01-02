@@ -80,23 +80,86 @@ describe("検索UI［正常系］", () => {
     expect(useAppStore.getState().searchResults).toHaveLength(3);
   });
 
-  it("スマホキーボードで検索するとき、検索キー表示になりIME変換中のEnterでは検索しない", async () => {
+  it("スマホキーボードで検索するとき、検索キー表示になり変換中のEnterも握りつぶさない", async () => {
     render(<SearchBar />);
     const input = screen.getByLabelText("場所を検索");
     expect(input).toHaveAttribute("enterkeyhint", "search");
     expect(input).toHaveAttribute("type", "search");
     fireEvent.change(input, { target: { value: "ラーメン" } });
-    // IME変換確定のEnterはフォーム送信にしない
+    // Androidの検索キーは変換中Enterとして届くことがある。preventDefaultで
+    // 握りつぶすと送信自体が起きず「検索中…」で止まるため、送信するかは
+    // ブラウザ/IME側（変換確定では送信しない）に任せる。
     expect(fireEvent.keyDown(input, { key: "Enter", isComposing: true })).toBe(
-      false,
+      true,
     );
-    expect(screen.queryByText("3件")).not.toBeInTheDocument();
-    // 変換中でないEnter（スマホの検索キー）は送信を通す
     expect(fireEvent.keyDown(input, { key: "Enter", isComposing: false })).toBe(
       true,
     );
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect(await screen.findByText("3件")).toBeInTheDocument();
+  });
+
+  it("キーボード検索で送信するとき、アイコンタップと同じくキーボードが閉じて結果が出る", async () => {
+    render(<SearchBar />);
+    const input = screen.getByLabelText("場所を検索");
+    input.focus();
+    fireEvent.change(input, { target: { value: "ラーメン" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText("3件")).toBeInTheDocument();
+    expect(screen.queryByText("検索中…")).not.toBeInTheDocument();
+    // アイコンタップ時はフォーカスが移ってキーボードが閉じる。送信でも同じに。
+    expect(document.activeElement).not.toBe(input);
+  });
+
+  it("キーボード検索の直後にIME確定で文字列が変わるとき、確定後の文字列で検索し直す", async () => {
+    const searchedQueries: string[] = [];
+    server.use(
+      http.get(OPENPOI_SEARCH_URL, ({ request }) => {
+        const q = new URL(request.url).searchParams.get("q") ?? "";
+        searchedQueries.push(q);
+        return HttpResponse.json({
+          count: 1,
+          results: [
+            {
+              name: `${q}の店`,
+              address: "東京都",
+              category: "cafe",
+              lat: 35.6852,
+              lng: 139.7528,
+              licenses: [],
+              attributions: [],
+            },
+          ],
+        });
+      }),
+    );
+    render(<SearchBar />);
+    const input = screen.getByLabelText("場所を検索");
+    input.focus();
+    fireEvent.change(input, { target: { value: "らーめん" } });
+    // スマホキーボードの検索キー＝form送信
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    // 送信直後、IME確定が遅れて届いて文字列が変わる（Android実機の並び）
+    fireEvent.change(input, { target: { value: "ラーメン" } });
+    expect(await screen.findByText("ラーメンの店")).toBeInTheDocument();
+    expect(screen.queryByText("検索中…")).not.toBeInTheDocument();
+    expect(searchedQueries).toContain("ラーメン");
+  });
+
+  it("キーボード検索の後に外側をタップするとき、結果パネルが閉じる", async () => {
+    render(
+      <>
+        <SearchBar />
+        <button type="button">地図側</button>
+      </>,
+    );
+    const input = screen.getByLabelText("場所を検索");
+    input.focus();
+    fireEvent.change(input, { target: { value: "ラーメン" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText("3件")).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "地図側" }));
+    expect(screen.queryByText("3件")).not.toBeInTheDocument();
   });
 
   it("候補が上限に達するとき、上限まで表示していることが分かる", async () => {

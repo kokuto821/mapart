@@ -191,6 +191,9 @@ test("候補から選ばずキーワード検索するとき、全候補がリ�
   await input.fill("カフェ");
   await input.press("Enter");
   await expect(page.getByText("60件", { exact: true })).toBeVisible();
+  await expect(page.getByText("検索中…")).toHaveCount(0);
+  // アイコンタップと同じく、送信でフォーカスが外れてキーボードが閉じる
+  await expect(input).not.toBeFocused();
   expect(new URL(searchUrl).searchParams.get("limit")).toBe("100");
   await expect(
     page.locator("search").getByRole("button", { name: /カフェ59/ }),
