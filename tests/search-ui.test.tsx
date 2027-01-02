@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import {
   afterAll,
@@ -13,7 +14,7 @@ import { useAppStore } from "../src/app/store";
 import { Footer } from "../src/components/Footer";
 import { SearchBar } from "../src/components/SearchBar";
 import { Sheet } from "../src/components/Sheet";
-import { openPoiHandlers } from "./mocks/openpoi";
+import { OPENPOI_SEARCH_URL, openPoiHandlers } from "./mocks/openpoi";
 
 const server = setupServer(...openPoiHandlers);
 
@@ -29,6 +30,7 @@ beforeEach(() => {
     zoom: 14,
     activeTab: null,
     selectedPlace: null,
+    searchResults: [],
     pendingMove: null,
   });
 });
@@ -64,6 +66,45 @@ describe("検索UI［正常系］", () => {
     expect(localStorage.getItem("mapart:search-history")).toContain(
       "attributions",
     );
+  });
+
+  it("候補から選ばずキーワード検索するとき、全候補と件数が表示される", async () => {
+    render(<SearchBar />);
+    const input = screen.getByLabelText("場所を検索");
+    fireEvent.change(input, { target: { value: "ラーメン" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(await screen.findByText("3件")).toBeInTheDocument();
+    expect(screen.getByText("丸の内ラーメン")).toBeInTheDocument();
+    expect(screen.getByText("新宿ラーメン")).toBeInTheDocument();
+    expect(screen.getByText("世田谷ラーメン")).toBeInTheDocument();
+    expect(useAppStore.getState().searchResults).toHaveLength(3);
+  });
+
+  it("候補がAPI上限に達するとき、上限まで表示していることが分かる", async () => {
+    server.use(
+      http.get(OPENPOI_SEARCH_URL, () =>
+        HttpResponse.json({
+          count: 200,
+          results: Array.from({ length: 200 }, (_, i) => ({
+            name: `候補${i}`,
+            address: "東京都",
+            category: "cafe",
+            lat: 35.6852 + i * 0.0001,
+            lng: 139.7528,
+            licenses: [],
+            attributions: [],
+          })),
+        }),
+      ),
+    );
+    render(<SearchBar />);
+    const input = screen.getByLabelText("場所を検索");
+    fireEvent.change(input, { target: { value: "カフェ" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    expect(
+      await screen.findByText("200件（上限200件まで表示）"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("候補199")).toBeInTheDocument();
   });
 
   it("この場所でアートを作るとき、中心と選択場所を保ってアートシートが開く", async () => {

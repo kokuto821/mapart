@@ -21,6 +21,12 @@ export interface VocabularyPlace {
   count: number;
 }
 
+export interface SearchResult {
+  places: Place[];
+  /** API上限まで返ってきて、まだ候補があるかもしれないとき true */
+  capped: boolean;
+}
+
 export interface SuggestResult {
   places: Place[];
   vocabulary: VocabularyPlace[];
@@ -49,7 +55,8 @@ export class SearchError extends Error {
 
 const OPENPOI_BASE_URL = "https://api.openpoiapi.com";
 const SUGGEST_LIMIT = 8;
-const SEARCH_LIMIT = 20;
+/** OpenPOI /v1/search の上限。キーワード検索では候補を全部出すため上限まで取る。 */
+export const SEARCH_RESULT_LIMIT = 200;
 const SEARCH_HISTORY_KEY = "mapart:search-history";
 const MAX_SEARCH_HISTORY = 20;
 const EARTH_RADIUS_METERS = 6_371_000;
@@ -201,9 +208,11 @@ export async function fetchSuggest(
     : [];
   const rawVocabulary = Array.isArray(data.vocabulary) ? data.vocabulary : [];
 
-  const places = rawSuggestions
-    .map((entry) => parsePlace(entry))
-    .filter((place): place is Place => place !== null);
+  const places = dedupePlaces(
+    rawSuggestions
+      .map((entry) => parsePlace(entry))
+      .filter((place): place is Place => place !== null),
+  );
   const vocabulary = rawVocabulary
     .map((entry) => parseVocabularyPlace(entry))
     .filter((item): item is VocabularyPlace => item !== null);
@@ -215,24 +224,28 @@ export async function fetchSearch(
   query: string,
   center: [number, number],
   signal?: AbortSignal,
-): Promise<Place[]> {
+): Promise<SearchResult> {
   const trimmed = query.trim();
   if (trimmed === "") {
-    return [];
+    return { places: [], capped: false };
   }
 
-  const url = `${OPENPOI_BASE_URL}/v1/search?q=${encodeURIComponent(trimmed)}&limit=${SEARCH_LIMIT}&center=${center[0]},${center[1]}`;
+  const url = `${OPENPOI_BASE_URL}/v1/search?q=${encodeURIComponent(trimmed)}&limit=${SEARCH_RESULT_LIMIT}&center=${center[0]},${center[1]}`;
   const data = await fetchJson(url, signal);
 
   if (!isRecord(data) || !Array.isArray(data.results)) {
-    return [];
+    return { places: [], capped: false };
   }
 
-  const places = data.results
-    .map((entry) => parsePlace(entry))
-    .filter((place): place is Place => place !== null);
+  const capped = data.results.length >= SEARCH_RESULT_LIMIT;
+  const places = dedupePlaces(
+    data.results
+      .slice(0, SEARCH_RESULT_LIMIT)
+      .map((entry) => parsePlace(entry))
+      .filter((place): place is Place => place !== null),
+  );
 
-  return sortPlacesByDistance(places, center);
+  return { places: sortPlacesByDistance(places, center), capped };
 }
 
 /** [lng, lat] 順の2点間のハバーサイン距離（メートル）を返す。 */
@@ -280,6 +293,17 @@ export function formatDistance(meters: number): string {
     return `${roundedMeters}m`;
   }
   return `${(roundedMeters / 1000).toFixed(1)}km`;
+}
+
+/** 同じ場所（名前＋座標）の重複を取り除く。ピン側の重複排除と件数を揃える。 */
+function dedupePlaces(places: Place[]): Place[] {
+  const seen = new Set<string>();
+  return places.filter((place) => {
+    const key = `${place.name}@${place.lat},${place.lng}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function isSamePlace(a: Place, b: Place): boolean {

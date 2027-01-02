@@ -49,18 +49,33 @@ const PIN_ICONS: Record<PinIconKey, LucideIcon> = {
  * OpenPOIに写真フィールドが無いため写真ピンは作れない。
  * 選択ピンは大きく＋名前ラベル、タップで場所詳細を開く。
  */
+const scaleTargets = new WeakMap<
+  HTMLElement,
+  { graphic: HTMLElement | null; label: HTMLElement | null }
+>();
+
 /** ピン要素へズーム倍率を当てる（マーカーは作り直さない）。 */
 function applyPinScale(element: HTMLElement, scale: number): void {
-  const graphic = element.querySelector<HTMLElement>(
-    '[data-testid="map-pin-graphic"]',
-  );
+  let targets = scaleTargets.get(element);
+  if (targets === undefined) {
+    targets = {
+      graphic: element.querySelector<HTMLElement>(
+        '[data-testid="map-pin-graphic"]',
+      ),
+      label: element.querySelector<HTMLElement>(
+        '[data-testid="map-pin-label"]',
+      ),
+    };
+    // 選択ラベルは後から付くことがあるので、見つかるまではキャッシュしない
+    if (targets.graphic !== null && targets.label !== null) {
+      scaleTargets.set(element, targets);
+    }
+  }
+  const { graphic, label } = targets;
   if (graphic !== null) {
     graphic.style.transform = `scale(${scale})`;
   }
   // 名前ラベルは倍率に追随させず、縮んだピンの先のすぐ下へ置く（読みやすさ維持）
-  const label = element.querySelector<HTMLElement>(
-    '[data-testid="map-pin-label"]',
-  );
   const baseHeight = Number(element.dataset.pinHeight ?? 0);
   if (label !== null && baseHeight > 0) {
     label.style.top = `${baseHeight * scale + 2}px`;
@@ -76,7 +91,7 @@ function PinGraphic({ pin }: { pin: MapPin }) {
       <span
         data-testid="map-pin-graphic"
         className="flex flex-col items-center"
-        style={{ transformOrigin: "50% 100%", willChange: "transform" }}
+        style={{ transformOrigin: "50% 100%" }}
       >
         <span
           className="flex items-center justify-center rounded-full border-[3px] border-white text-white"
@@ -115,36 +130,49 @@ function PinGraphic({ pin }: { pin: MapPin }) {
   );
 }
 
+interface PinEntry {
+  element: HTMLButtonElement;
+  marker: maplibregl.Marker;
+  selected: boolean;
+  render: (pin: MapPin) => void;
+  unmount: () => void;
+}
+
 /** ピン1件分のボタン要素を作る（タップで場所詳細を開く）。 */
 function createPinElement(pin: MapPin): {
   element: HTMLButtonElement;
+  render: (pin: MapPin) => void;
   unmount: () => void;
 } {
-  const size = pin.selected ? 56 : 44;
   const element = document.createElement("button");
   element.type = "button";
-  element.setAttribute(
-    "aria-label",
-    pin.selected
-      ? `${pin.place.name}のピン（選択中）`
-      : `${pin.place.name}のピン`,
-  );
-  element.setAttribute("aria-pressed", String(pin.selected));
   element.className =
     "rounded-full outline-none focus-visible:ring-4 focus-visible:ring-sky-400";
-  element.dataset.testid = pin.selected ? "map-pin-selected" : "map-pin";
-  // 等倍時のピン全高（丸＋三角−重なり）。ラベル位置計算用
-  element.dataset.pinHeight = String(size + (pin.selected ? 14 : 11) - 3);
   element.style.cssText = [
     "background:none",
     "border:none",
     "padding:0",
     "cursor:pointer",
-    `z-index:${pin.selected ? 10 : 1}`,
     "filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))",
   ].join(";");
   const root = createRoot(element);
-  root.render(<PinGraphic pin={pin} />);
+  const render = (next: MapPin) => {
+    const size = next.selected ? 56 : 44;
+    element.setAttribute(
+      "aria-label",
+      next.selected
+        ? `${next.place.name}のピン（選択中）`
+        : `${next.place.name}のピン`,
+    );
+    element.setAttribute("aria-pressed", String(next.selected));
+    element.dataset.testid = next.selected ? "map-pin-selected" : "map-pin";
+    // 等倍時のピン全高（丸＋三角−重なり）。ラベル位置計算用
+    element.dataset.pinHeight = String(size + (next.selected ? 14 : 11) - 3);
+    element.style.zIndex = String(next.selected ? 10 : 1);
+    scaleTargets.delete(element);
+    root.render(<PinGraphic pin={next} />);
+  };
+  render(pin);
   element.addEventListener("click", (event) => {
     event.stopPropagation();
     // Markerのmousedown preventDefaultで検索欄がblurしないため明示的に閉じる
@@ -156,6 +184,7 @@ function createPinElement(pin: MapPin): {
   });
   return {
     element,
+    render,
     // 同期unmountの競合を避けて遅延する
     unmount: () => queueMicrotask(() => root.unmount()),
   };
@@ -185,16 +214,45 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
     };
   }, [map]);
 
+  const entriesRef = useRef(new Map<string, PinEntry>());
+
+  // ピンはキーで差分同期する。選択が変わっても全ピンを作り直さない
+  // （キーワード検索で最大200件出るため）。
   useEffect(() => {
-    const markers: { marker: maplibregl.Marker; unmount: () => void }[] = [];
-    for (const pin of buildPins(searchResults, selectedPlace)) {
-      const { element, unmount } = createPinElement(pin);
+    const entries = entriesRef.current;
+    const pins = buildPins(searchResults, selectedPlace);
+    const alive = new Set(pins.map((pin) => pin.key));
+    for (const [key, entry] of entries) {
+      if (!alive.has(key)) {
+        entry.marker.remove();
+        entry.unmount();
+        entries.delete(key);
+      }
+    }
+    for (const pin of pins) {
+      const existing = entries.get(pin.key);
+      if (existing !== undefined) {
+        if (existing.selected !== pin.selected) {
+          existing.selected = pin.selected;
+          existing.render(pin);
+          requestAnimationFrame(() =>
+            applyPinScale(existing.element, pinScaleForZoom(map.getZoom())),
+          );
+        }
+        continue;
+      }
+      const { element, render, unmount } = createPinElement(pin);
       try {
         const marker = new maplibregl.Marker({ element, anchor: "bottom" })
           .setLngLat([pin.place.lng, pin.place.lat])
           .addTo(map);
-        markers.push({ marker, unmount });
-        elementsRef.current.push(element);
+        entries.set(pin.key, {
+          element,
+          marker,
+          selected: pin.selected,
+          render,
+          unmount,
+        });
         // React描画後に現在ズームの倍率を当てる
         requestAnimationFrame(() =>
           applyPinScale(element, pinScaleForZoom(map.getZoom())),
@@ -204,14 +262,21 @@ export function MapPins({ map }: { map: maplibregl.Map }) {
         unmount();
       }
     }
-    return () => {
-      elementsRef.current = [];
-      for (const { marker, unmount } of markers) {
-        marker.remove();
-        unmount();
-      }
-    };
+    elementsRef.current = [...entries.values()].map((entry) => entry.element);
   }, [map, searchResults, selectedPlace]);
+
+  // アンマウント時に全マーカーを片付ける
+  useEffect(() => {
+    const entries = entriesRef.current;
+    return () => {
+      for (const entry of entries.values()) {
+        entry.marker.remove();
+        entry.unmount();
+      }
+      entries.clear();
+      elementsRef.current = [];
+    };
+  }, []);
 
   return null;
 }

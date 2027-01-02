@@ -1,5 +1,5 @@
 import { History, MapPin, Search } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "../app/store";
 import {
   distanceMeters,
@@ -9,6 +9,7 @@ import {
   loadSearchHistory,
   type Place,
   recordSearchHistory,
+  SEARCH_RESULT_LIMIT,
   SearchError,
   sortPlacesByDistance,
   type VocabularyPlace,
@@ -18,7 +19,7 @@ type SearchStatus =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "suggest"; places: Place[]; vocabulary: VocabularyPlace[] }
-  | { kind: "results"; places: Place[] }
+  | { kind: "results"; places: Place[]; capped: boolean }
   | { kind: "zero" }
   | { kind: "error"; message: string };
 
@@ -84,11 +85,13 @@ export function SearchBar() {
     useAppStore.getState().setSearchResults([]);
     setOpen(true);
     fetchSearch(q, around, controller.signal)
-      .then((places) => {
+      .then(({ places, capped }) => {
         if (controller.signal.aborted) return;
         useAppStore.getState().setSearchResults(places);
         setStatus(
-          places.length === 0 ? { kind: "zero" } : { kind: "results", places },
+          places.length === 0
+            ? { kind: "zero" }
+            : { kind: "results", places, capped },
         );
       })
       .catch((error: unknown) => fail(error, controller));
@@ -126,11 +129,19 @@ export function SearchBar() {
     runSearch(vocab.query, vocab.center);
   };
 
+  const listedPlaces = useMemo(
+    () =>
+      status.kind === "suggest" || status.kind === "results"
+        ? sortPlacesByDistance(status.places, center)
+        : [],
+    [status, center],
+  );
   const showHistory = open && query.trim().length === 0 && history.length > 0;
   const showPanel = open && (showHistory || status.kind !== "idle");
 
   const placeRow = (place: Place, keyPrefix: string) => (
     <li
+      className="[content-visibility:auto] [contain-intrinsic-size:auto_3.5rem]"
       key={`${keyPrefix}-${place.name}-${place.address}-${place.lat}-${place.lng}`}
     >
       <button
@@ -199,7 +210,10 @@ export function SearchBar() {
         />
       </form>
       {showPanel && (
-        <div className="mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white/95 shadow-lg backdrop-blur">
+        <div
+          tabIndex={-1}
+          className="mt-2 max-h-[60dvh] overflow-y-auto rounded-2xl bg-white/95 shadow-lg backdrop-blur outline-none"
+        >
           {status.kind === "loading" && (
             <p className="px-4 py-3 text-sm text-neutral-500">検索中…</p>
           )}
@@ -253,12 +267,18 @@ export function SearchBar() {
                 </span>
               </button>
             ))}
+          {status.kind === "results" && (
+            <p
+              role="status"
+              className="px-4 pt-3 pb-1 text-xs font-medium text-neutral-600"
+            >
+              {status.capped
+                ? `${status.places.length}件（上限${SEARCH_RESULT_LIMIT}件まで表示）`
+                : `${status.places.length}件`}
+            </p>
+          )}
           {(status.kind === "suggest" || status.kind === "results") && (
-            <ul>
-              {sortPlacesByDistance(status.places, center).map((place) =>
-                placeRow(place, "p"),
-              )}
-            </ul>
+            <ul>{listedPlaces.map((place) => placeRow(place, "p"))}</ul>
           )}
           <p className="px-4 py-2 text-[10px] text-neutral-400">OpenPOI API</p>
         </div>

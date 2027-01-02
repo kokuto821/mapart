@@ -150,3 +150,53 @@ test("ズームインしたとき、ピンが大きくなる", async ({ page }) 
     .poll(async () => (await graphic.boundingBox())?.width ?? 0)
     .toBeGreaterThan((before?.width ?? 0) + 8);
 });
+
+test("候補から選ばずキーワード検索するとき、全候補がリストとピンに出る", async ({
+  page,
+}) => {
+  let searchUrl = "";
+  await page.route("https://api.openpoiapi.com/v1/suggest**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({ count: 0, suggestions: [], vocabulary: [] }),
+    }),
+  );
+  await page.route("https://api.openpoiapi.com/v1/search**", (route) => {
+    searchUrl = route.request().url();
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        count: 60,
+        scope: "view",
+        results: Array.from({ length: 60 }, (_, i) => ({
+          name: `カフェ${i}`,
+          address: "東京都千代田区1-1",
+          prefecture: "東京都",
+          city: "千代田区",
+          lat: 35.6852 + i * 0.0005,
+          lng: 139.7528 + i * 0.0005,
+          category: "cafe",
+          source: "overture",
+          licenses: ["CDLA-Permissive-2.0"],
+          attributions: ["Overture Maps Foundation"],
+        })),
+      }),
+    });
+  });
+  await page.goto("/?v=1&m=art&c=35.68520,139.75280&z=15.00");
+  const input = page.getByLabel("場所を検索");
+  await input.fill("カフェ");
+  await input.press("Enter");
+  await expect(page.getByText("60件", { exact: true })).toBeVisible();
+  expect(new URL(searchUrl).searchParams.get("limit")).toBe("200");
+  await expect(
+    page.locator("search").getByRole("button", { name: /カフェ59/ }),
+  ).toHaveCount(1);
+  await expect(page.getByTestId("map-pin")).toHaveCount(60);
+  // リストはスクロールできる（中身がパネルより高い）
+  const scrollable = await page.evaluate(() => {
+    const panel = document.querySelector("search div.overflow-y-auto");
+    return panel ? panel.scrollHeight > panel.clientHeight : false;
+  });
+  expect(scrollable).toBe(true);
+});
